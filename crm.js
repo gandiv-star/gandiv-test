@@ -382,8 +382,10 @@ page("refer", async v => {
       <button type="button" class="btn line big" id="invp">${ic("cam", 18)} ફોટા સાથેનું આમંત્રણ પોસ્ટર (સ્ટેટ્સ માટે)</button>
       <span class="hint">તમારો મિત્ર આ લિંકથી ફોર્મ ભરે એટલે આપમેળે તમારા નામે નોંધાશે.</span></div>
     ${top.length ? `<div class="card" style="gap:0"><h2 style="margin-bottom:4px">🏅 રેફરલ સ્ટાર્સ</h2>${top.map((x, i) => `<div class="srow" style="min-height:44px"><span class="rk" style="min-width:30px;text-align:center">${["🥇", "🥈", "🥉", "4", "5"][i]}</span><span class="grow">${esc(first(x.n))} ${esc(String(x.n).split(" ")[0])}</span><span class="sub">${x.j} મિત્ર</span></div>`).join("")}</div>` : ""}`;
+  // પોસ્ટર ઝડપથી ખૂલે: પાનું ખૂલતાં જ ફોટો, ફોન્ટ અને કોડ પાછળથી લાવી રાખો
+  const pre = Promise.all([import("./toppers.js"), getDoc(doc(db, "photos", sid)).catch(() => null), import("./home.js").then(m => m.loadFonts()).catch(() => {})]);
   $("#invp").onclick = e => busy(e.currentTarget, async () => {
-    const [{ invitePoster, posterModal }, ps] = await Promise.all([import("./toppers.js"), getDoc(doc(db, "photos", sid)).catch(() => null)]);
+    const [{ invitePoster, posterModal }, ps] = await pre;
     const photo = ps?.exists() ? ps.data().data : "";
     await posterModal({ title: "આમંત્રણ પોસ્ટર", hasPhoto: !!photo, adjKey: "gv_badj_" + sid, fileName: `ગાંડિવ_આમંત્રણ_${nm}`, text: msg,
       build: async (kind, adj) => [await invitePoster(kind, { name: `${nm} ${String(s.name).split(" ")[0]}`, std: s.std, photo, adj })] });

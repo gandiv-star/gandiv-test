@@ -216,18 +216,20 @@ export async function posterModal({ title, build, hasPhoto, adjKey, fileName, te
     const my = ++tok; $$("[data-td]", d).forEach((c, i) => c.classList.toggle("on", i === di));
     const cs = await build(TDESIGNS[di][0], adj); if (my !== tok) return;
     files = await Promise.all(cs.map((c, i) => new Promise(res => c.toBlob(b => res(new File([b], `${fileName}${cs.length > 1 ? "_" + (i + 1) : ""}.jpg`, { type: "image/jpeg" })), "image/jpeg", .92))));
-    $("#pvw", d).innerHTML = cs.map(c => `<img src="${c.toDataURL("image/jpeg", .85)}" alt="${esc(title)}">`).join("");
+    $$("#pvw img", d).forEach(i => { try { URL.revokeObjectURL(i.src); } catch {} });
+    $("#pvw", d).innerHTML = files.map(f => `<img src="${URL.createObjectURL(f)}" alt="${esc(title)}">`).join("");   // એક જ વાર JPEG (ઝડપી)
     let x0 = null; $$("#pvw img", d).forEach(img => {
       img.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
       img.addEventListener("touchend", e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) { di = (di + (dx < 0 ? 1 : TDESIGNS.length - 1)) % TDESIGNS.length; localStorage.setItem("gv_tdesign", TDESIGNS[di][0]); draw(); } });
     });
   };
   $$("[data-td]", d).forEach(c => c.onclick = () => { di = +c.dataset.td; localStorage.setItem("gv_tdesign", TDESIGNS[di][0]); buzz("tap"); draw(); });
+  let adjT = 0;
   $$("[data-adj]", d).forEach(b => b.onclick = () => {
     const k = b.dataset.adj, st = .04;
     if (k === "z-") adj.z = Math.max(.6, +(adj.z - .1).toFixed(2)); else if (k === "z+") adj.z = Math.min(2.5, +(adj.z + .1).toFixed(2));
     else if (k === "up") adj.dy -= st; else if (k === "dn") adj.dy += st; else if (k === "lf") adj.dx -= st; else if (k === "rt") adj.dx += st; else adj = { ...A0 };
-    try { localStorage.setItem(adjKey, JSON.stringify(adj)); } catch {} buzz("tap"); draw();
+    try { localStorage.setItem(adjKey, JSON.stringify(adj)); } catch {} buzz("tap"); clearTimeout(adjT); adjT = setTimeout(draw, 180);   // ઝડપથી દબાવો તો છેલ્લે એક જ વાર
   });
   $("#psv", d).onclick = () => files.forEach(f => { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); });
   $("#psh", d).onclick = async () => {
