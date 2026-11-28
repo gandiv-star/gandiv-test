@@ -8,6 +8,7 @@ import { dueInfo, loadSched } from "./fees.js";
 import { homeNoticeHtml, wirePushAsk } from "./notify.js";
 import { crmDue } from "./crm.js";
 import { helpNewCount } from "./help.js";
+import { summaryTodo } from "./reports.js";
 
 const rosterRef = () => doc(db, "rosters", `${S.branchId}_${S.year}`);
 const branchName = id => S.branches.find(b => b.id === id)?.name || "";
@@ -118,6 +119,7 @@ export async function dashboard(v) {
   const [calls, helps] = await Promise.all([crmDue(), helpNewCount().catch(() => 0)]);
   const todo = [
     helps && [helps, "#7C3AED", "મદદની નવી વાત", "વાલી / વિદ્યાર્થીને જવાબ આપો", "#/helpdesk"],
+    summaryTodo(),
     calls && [calls, "#16A34A", "આજના કૉલ", "પૂછપરછ ફોલો-અપ", "#/crm"],
     pending.length && [pending.length, "#DC2626", pending.length === 1 ? pending[0].name : `${pending.length} બેચ`, `હાજરી હજુ લેવાઈ નથી${pending.length === 1 && pending[0].start ? ` (${pending[0].start})` : ""}`, "#/att"],
     over.length && [over.length, "#F97316", "ફીની મુદત વીતી", "WhatsApp યાદી મોકલો", "#/fees"],

@@ -138,7 +138,7 @@ page("hticket", async v => {
         <p class="dtxt" style="margin:0">${esc(x.t)}</p><span class="sub">${ago(x.at)}</span></div>
       ${msgs().map(m => `<div class="msg ${m.r === "fam" ? "me" : ""} ${m.r === "fam" && fam() ? "mine" : ""}"><p>${esc(m.t)}</p><span class="sub">${esc(m.r === "adm" ? "ગાંડિવ એકેડેમી" : m.r === "tch" ? "શિક્ષક" : m.bn)} • ${ago(m.at)}</span></div>`).join("")}
       <div class="card form" style="gap:8px">
-        ${adm || tch ? `<div class="chips">${QUICK.map((q, i) => `<button type="button" class="chip" data-q="${i}">${esc(q)}</button>`).join("")}</div>` : ""}
+        ${adm || tch ? `<div class="chips">${QUICK.map((q, i) => i === 0 && x.cat === "leave" && x.lv ? "" : `<button type="button" class="chip" data-q="${i}">${esc(q)}</button>`).join("")}</div>` : ""}
         <textarea id="rt" rows="2" maxlength="500" placeholder="${fam() ? "વધુ કંઈ કહેવું હોય તો લખો" : "જવાબ લખો"}"></textarea>
         <button type="button" class="btn primary" id="rsend">${ic("check", 18)} ${fam() ? "મોકલો" : "જવાબ મોકલો"}</button>
         ${adm && x.cat === "leave" && x.lv && !x.lvOk ? `<button type="button" class="btn line" id="lvok">✅ રજા મંજૂર (હાજરીમાં આપમેળે "રજા")</button>` : ""}

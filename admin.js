@@ -46,7 +46,7 @@ page("home", async v => {
 page("settings", async v => {
   const tab = sessionStorage.getItem("gv_settab") || "branches";
   const tabs = [["branches", "શાખાઓ"], ["logins", "લોગિન"], ["year", "વર્ષ"], ...(isMaster() ? [["backup", "બેકઅપ"]] : [])];
-  v.innerHTML = `<h1 class="page-title">ગોઠવણ</h1>
+  v.innerHTML = `<div class="row-between"><h1 class="page-title" style="margin:0">ગોઠવણ</h1><a class="btn line" href="#/reports">📊 રિપોર્ટ</a></div>
     <div class="tabs" role="tablist">${tabs.map(([k, l]) => `<button type="button" role="tab" class="tab ${k === tab ? "on" : ""}" data-tab="${k}" aria-selected="${k === tab}">${l}</button>`).join("")}</div>
     <div id="tabBody"></div>`;
   $$("[data-tab]", v).forEach(b => b.onclick = () => { sessionStorage.setItem("gv_settab", b.dataset.tab); route(); });
