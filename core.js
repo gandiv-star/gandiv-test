@@ -92,8 +92,8 @@ const NAV = {
   admin: [["home", "હોમ", "home"], ["students", "વિદ્યાર્થી", "users"], ["att", "હાજરી", "check"], ["fees", "ફી", "rupee"], ["settings", "ગોઠવણ", "gear"]],
   staff: [["home", "હોમ", "home"], ["att", "હાજરી", "check"], ["fees", "ફી", "rupee"], ["students", "વિદ્યાર્થી", "users"]],
   teacher: [["home", "આજે", "home"]],
-  student: [["home", "હોમ", "home"]],
-  parent: [["home", "હોમ", "home"]],
+  student: [["home", "હોમ", "home"], ["prog", "પ્રગતિ", "trend"], ["notices", "સૂચના", "bell"], ["me", "મારું", "user"]],
+  parent: [["home", "હોમ", "home"], ["prog", "પ્રગતિ", "trend"], ["notices", "સૂચના", "bell"], ["me", "મારું", "user"]],
   dataEntry: [["home", "બાકી ફોર્મ", "home"], ["students", "વિદ્યાર્થી", "users"]]
 };
 // મેનુમાં ન દેખાય પણ ખૂલી શકે એવાં પાનાં
@@ -102,7 +102,7 @@ const EXTRA = {
   dataEntry: ["admit", "student", "viewas", "entry", "assign", "fees", "pay", "oldpay", "receipt", "search", "crm-new", "lead", "crm-rep", "refs", "nextyr"],
   staff: ["student", "pay", "oldpay", "receipt", "take", "attrep", "battrep", "search", "bday", "diary", "hwchk", "tt", "tests", "marks", "result", "rcard", "notices", "notice", "notice-new", "crm-new", "lead", "crm-rep", "refs", "nextyr"],
   teacher: ["att", "take", "attrep", "battrep", "student", "search", "bday", "diary", "hwchk", "tt", "tests", "marks", "result", "rcard", "notices", "notice", "notice-new", "crm-new", "lead", "crm-rep", "refs", "nextyr", "hticket"],
-  family: ["myfees", "receipt", "attrep", "bday", "mydiary", "myresults", "myrcard", "notices", "notice", "refer", "help", "hticket"]
+  family: ["myfees", "receipt", "attrep", "bday", "mydiary", "myresults", "myrcard", "notice", "refer", "help", "hticket", "mytt"]
 };
 const extraFor = r => (["master", "branchAdmin"].includes(r) ? EXTRA.admin : ["accountant", "receptionist"].includes(r) ? EXTRA.staff
   : ["student", "parent"].includes(r) ? EXTRA.family : EXTRA[r] || []);
@@ -145,6 +145,7 @@ export const ICON = {
   play: '<path d="M8 5v14l11-7z"/>',
   trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/>',
   chev: '<path d="m9 6 6 6-6 6"/>',
+  trend: '<path d="M4 19h16M5 15l4-4 3 3 6-7"/><path d="M15 7h3v3"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
   book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>'
@@ -201,7 +202,7 @@ export function say(text, fallback = [660, 880, 1320]) {
 }
 // દિવસમાં એક જ વાર સ્વાગત
 export function welcomeOnce() {
-  if (!S.me) return;
+  if (!S.me || ["student", "parent"].includes(S.me.role)) return;   // વાલી/વિદ્યાર્થી: family.js (દર વખતે)
   const k = "gv_welcome_" + S.me.loginId, today = ymd();
   try { if (localStorage.getItem(k) === today) return; localStorage.setItem(k, today); } catch {}
   // વિદ્યાર્થી: "અટક નામ પિતા" માંથી નામ; સ્ટાફ: પહેલો શબ્દ; વાલી/Master: નામ વગર
@@ -263,14 +264,14 @@ const pages = {};
 export const page = (name, fn) => (pages[name] = fn);
 
 export function renderShell() {
-  const r = S.me.role, meta = ROLES[r] || ROLES.receptionist;
-  document.documentElement.style.setProperty("--role", meta.color);
+  const r = S.me.role, meta = ROLES[r] || ROLES.receptionist, fam = ["student", "parent"].includes(r);
+  document.documentElement.style.setProperty("--role", fam ? "#14225A" : meta.color);
   const nav = navFor(r);
   const brSel = S.branches.length > 1
     ? `<label class="sr" for="brsel">શાખા</label><select id="brsel" class="br-sel">${S.branches.map(b => `<option value="${b.id}" ${b.id === S.branchId ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select>`
     : S.branches[0] ? `<span class="br-name">${esc(S.branches[0].name)}</span>` : "";
   $("#app").innerHTML = `
-  <div class="shell">
+  <div class="shell ${fam ? "fam" : ""}">
     <aside class="side">
       <div class="side-brand"><img src="logo.png" alt="ગાંડિવ એકેડેમીનો લોગો"><span>${esc(ACADEMY.name)}</span></div>
       <nav class="side-nav">${nav.map(([k, l, i]) => `<a href="#/${k}" data-nav="${k}">${ic(i, 20)}<span>${l}</span></a>`).join("")}
@@ -279,19 +280,20 @@ export function renderShell() {
     <div class="main">
       <header class="top">
         <img src="logo.png" alt="ગાંડિવ એકેડેમીનો લોગો" class="top-logo">
-        <div class="top-who"><b>${esc(S.profile?.name || S.me.loginId)}</b><span>${brSel} ${IS_TEST ? '<em class="test-tag">ટેસ્ટિંગ</em>' : ""}</span></div>
-        <span class="role-chip">${esc(meta.label)}</span>
+        ${fam ? `<div class="top-who"><b class="fam-nm">${esc(ACADEMY.name)}</b><span>${esc(S.branches.find(b => b.id === S.branchId)?.name || "")} ${IS_TEST ? '<em class="test-tag">ટેસ્ટિંગ</em>' : ""}</span></div>`
+        : `<div class="top-who"><b>${esc(S.profile?.name || S.me.loginId)}</b><span>${brSel} ${IS_TEST ? '<em class="test-tag">ટેસ્ટિંગ</em>' : ""}</span></div>
+        <span class="role-chip">${esc(meta.label)}</span>`}
         ${["student", "parent"].includes(r) ? "" : `<a class="icon-btn" href="#/search" aria-label="શોધો">${ic("search")}</a>`}
         ${r === "dataEntry" ? "" : `<a class="icon-btn bell" href="#/notices" id="bellBtn" aria-label="નોટિસ">${ic("bell")}<span class="bdg" hidden></span></a>`}
         <button type="button" class="icon-btn" id="sndBtn" aria-label="${soundOn() ? "અવાજ બંધ કરો" : "અવાજ ચાલુ કરો"}">${ic(soundOn() ? "snd" : "mute")}</button>
-        <button type="button" class="icon-btn top-out" id="topOut" aria-label="બહાર નીકળો">${ic("out")}</button>
+        ${fam ? "" : `<button type="button" class="icon-btn top-out" id="topOut" aria-label="બહાર નીકળો">${ic("out")}</button>`}
       </header>
       <main id="view" class="view"></main>
     </div>
-    <nav class="bottom">${nav.map(([k, l, i]) => `<a href="#/${k}" data-nav="${k}">${ic(i)}<span>${l}</span></a>`).join("")}</nav>
+    <nav class="bottom">${nav.map(([k, l, i]) => `<a href="#/${k}" data-nav="${k}">${ic(i)}<span>${l}</span>${fam && k === "notices" ? '<span class="bdg" hidden></span>' : ""}</a>`).join("")}</nav>
   </div>`;
   const out = async () => { if (confirm("બહાર નીકળવું છે?")) { clearSnap(); await signOut(auth); location.hash = ""; } };
-  $("#sideOut").onclick = out; $("#topOut").onclick = out;
+  $("#sideOut").onclick = out; if ($("#topOut")) $("#topOut").onclick = out;
   $("#sndBtn").onclick = e => {
     const on = !soundOn();
     try { localStorage.setItem("gv_snd", on ? "on" : "off"); } catch {}
@@ -316,7 +318,7 @@ export function route() {
   $$("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === S.page));
   // પાનાનો છેલ્લો ફોટો તરત બતાવો, નવી માહિતી આવે એટલે બદલાઈ જાય
   // ફોર્મવાળાં પાનાંનો જૂનો ફોટો નહીં (ભૂલથી જૂના ફોટામાં લખાઈ ન જાય)
-  const NOSNAP = ["admit", "pay", "oldpay", "sched", "assign", "receipt", "tt", "diary", "hwchk", "marks", "rcard", "notice-new", "notices", "notice", "crm-new", "lead", "nextyr", "help", "hticket", "helpdesk", "reports", "msum"];
+  const NOSNAP = ["admit", "pay", "oldpay", "sched", "assign", "receipt", "tt", "diary", "hwchk", "marks", "rcard", "notice-new", "notices", "notice", "crm-new", "lead", "nextyr", "help", "hticket", "helpdesk", "reports", "msum", "me"];
   let last = null; try { if (!NOSNAP.includes(S.page)) last = localStorage.getItem(PK()); } catch {}
   v.innerHTML = last || SKEL;
   // જૂનો ફોટો દેખાય ત્યાં સુધી બટન દબાય નહીં

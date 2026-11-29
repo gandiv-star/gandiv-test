@@ -201,12 +201,13 @@ export async function topperPoster(kind, it, page = 0, per = 24) {
 
 // ---------- પોસ્ટર જોવું/પસંદ કરવું/શેર (મોડલ) ----------
 // build(kind, adj) => Promise<canvas[]>. photo હોય તો ગોઠવણ બટન. adjKey = જન્મદિવસ સાથે એક જ ગોઠવણ
-export async function posterModal({ title, build, hasPhoto, adjKey, fileName, text }) {
-  let di = Math.max(0, TDESIGNS.findIndex(d => d[0] === localStorage.getItem("gv_tdesign"))), files = [], tok = 0;
+export async function posterModal({ title, build, hasPhoto, adjKey, fileName, text, designs = null }) {
+  const DS = designs || TDESIGNS;
+  let di = Math.max(0, DS.findIndex(d => d[0] === localStorage.getItem("gv_tdesign"))), files = [], tok = 0;
   const A0 = { z: 1, dx: 0, dy: 0 };
   let adj = (() => { try { return { ...A0, ...JSON.parse(localStorage.getItem(adjKey) || "{}") }; } catch { return { ...A0 }; } })();
   const d = modal(title, `
-    <div class="hscroll">${TDESIGNS.map(([k, l], i) => `<button type="button" class="chip" data-td="${i}">${l}</button>`).join("")}</div>
+    ${DS.length > 1 ? `<div class="hscroll">${DS.map(([k, l], i) => `<button type="button" class="chip" data-td="${i}">${l}</button>`).join("")}</div>` : ""}
     <div id="pvw" class="pvw"><div class="skel" style="aspect-ratio:4/5;border-radius:12px"></div></div>
     ${hasPhoto ? `<div class="adj">${[["z-", "−", "નાનો"], ["z+", "+", "મોટો"], ["up", "↑", "ઉપર"], ["dn", "↓", "નીચે"], ["lf", "←", "ડાબે"], ["rt", "→", "જમણે"], ["rs", "↺", "મૂળ"]]
       .map(([k, t, l]) => `<button type="button" data-adj="${k}" aria-label="ફોટો ${l}"><b>${t}</b><span>${l}</span></button>`).join("")}</div>` : ""}
@@ -214,16 +215,16 @@ export async function posterModal({ title, build, hasPhoto, adjKey, fileName, te
     <button type="button" class="btn line" id="psv">${ic("dl", 18)} ફોનમાં સાચવો</button>`);
   const draw = async () => {
     const my = ++tok; $$("[data-td]", d).forEach((c, i) => c.classList.toggle("on", i === di));
-    const cs = await build(TDESIGNS[di][0], adj); if (my !== tok) return;
+    const cs = await build(DS[di][0], adj); if (my !== tok) return;
     files = await Promise.all(cs.map((c, i) => new Promise(res => c.toBlob(b => res(new File([b], `${fileName}${cs.length > 1 ? "_" + (i + 1) : ""}.jpg`, { type: "image/jpeg" })), "image/jpeg", .92))));
     $$("#pvw img", d).forEach(i => { try { URL.revokeObjectURL(i.src); } catch {} });
     $("#pvw", d).innerHTML = files.map(f => `<img src="${URL.createObjectURL(f)}" alt="${esc(title)}">`).join("");   // એક જ વાર JPEG (ઝડપી)
     let x0 = null; $$("#pvw img", d).forEach(img => {
       img.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
-      img.addEventListener("touchend", e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) { di = (di + (dx < 0 ? 1 : TDESIGNS.length - 1)) % TDESIGNS.length; localStorage.setItem("gv_tdesign", TDESIGNS[di][0]); draw(); } });
+      img.addEventListener("touchend", e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 40) { di = (di + (dx < 0 ? 1 : DS.length - 1)) % DS.length; localStorage.setItem("gv_tdesign", DS[di][0]); draw(); } });
     });
   };
-  $$("[data-td]", d).forEach(c => c.onclick = () => { di = +c.dataset.td; localStorage.setItem("gv_tdesign", TDESIGNS[di][0]); buzz("tap"); draw(); });
+  $$("[data-td]", d).forEach(c => c.onclick = () => { di = +c.dataset.td; localStorage.setItem("gv_tdesign", DS[di][0]); buzz("tap"); draw(); });
   let adjT = 0;
   $$("[data-adj]", d).forEach(b => b.onclick = () => {
     const k = b.dataset.adj, st = .04;

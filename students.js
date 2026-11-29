@@ -23,6 +23,7 @@ import { leadPrefill, crmJoined, referCardHtml } from "./crm.js";
 import { helpTileHtml } from "./help.js";
 
 const STDS = ["7", "8", "9", "10", "11", "12"];
+const RELS = ["હિન્દુ", "મુસ્લિમ", "જૈન", "ખ્રિસ્તી"];
 const COURSES = ["NEET", "GUJCET", "JEE", "NMMS", "CET"];
 const RULES = [
   "દરેક વિદ્યાર્થીએ સંસ્થાના નિયમો તથા શિસ્તનું ચુસ્તપણે પાલન કરવાનું રહેશે.",
@@ -253,6 +254,7 @@ function step1() {
     <div class="field"><span class="lbl">કોર્સ (હોય તો)</span><div class="chips" role="group">${COURSES.map(c => `<button type="button" class="chip ${(F.courses || []).includes(c) ? "on" : ""}" data-crs="${c}">${c}</button>`).join("")}</div></div>
     <div class="grid2">${fld("caste", "જ્ઞાતિ", { ph: "જાતે લખો" })}${fld("dob", "જન્મ તારીખ", { type: "date" })}</div>
     ${sugg("caste", META.caste)}
+    <div class="field"><span class="lbl">ધર્મ <span class="sub">(મરજિયાત • વાલીને તહેવારની શુભેચ્છા તે પ્રમાણે દેખાશે)</span></span><div class="chips" role="group">${RELS.map(r => `<button type="button" class="chip ${F.rel === r ? "on" : ""}" data-rel="${r}">${r}</button>`).join("")}</div></div>
   </div>`;
 }
 function step2() {
@@ -347,6 +349,7 @@ function wire(v) {
   $$("[data-bt]", v).forEach(b => b.onclick = () => { const x = BATCHES.find(y => y.id === b.dataset.bt); const same = F.batchId === x.id; F.batchId = same ? "" : x.id; F.batchName = same ? "" : x.name; re(); });
   $$("[data-crs]", v).forEach(b => b.onclick = () => { const c = b.dataset.crs, a = F.courses || (F.courses = []); a.includes(c) ? a.splice(a.indexOf(c), 1) : a.push(c); re(); });
   $$("[data-sg]", v).forEach(b => b.onclick = () => { F[b.dataset.sg] = b.dataset.v; re(); });
+  $$("[data-rel]", v).forEach(b => b.onclick = () => { F.rel = F.rel === b.dataset.rel ? "" : b.dataset.rel; re(); });
   $$("[data-seg]", v).forEach(b => b.onclick = () => {
     const k = b.dataset.seg, val = b.dataset.v;
     if (k === "waSame") F.waSame = val === "વાલીનો જ"; else if (k === "plan") F.fee.plan = val; else F[k] = val;
@@ -437,7 +440,7 @@ async function saveAdmission() {
   const data = {
     branchId: S.branchId, yearId: S.year, legacy: !!F.legacy,
     formDate: F.formDate || ymd(), name: F.name.trim(), std: F.std, batchId: F.batchId || "", batchName: F.batchName || "",
-    courses: F.courses || [], caste: (F.caste || "").trim(), dob: F.dob || "",
+    courses: F.courses || [], caste: (F.caste || "").trim(), rel: F.rel || "", dob: F.dob || "",
     school: (F.school || "").trim(), schoolFrom: F.schoolFrom || "", schoolTo: F.schoolTo || "",
     address: F.address || "", village: (F.village || "").trim(), taluka: F.taluka || "", district: F.district || "",
     prevTuition: F.prevTuition || "", prevWhere: F.prevTuition === "હા" ? F.prevWhere || "" : "", prevStd: F.prevTuition === "હા" ? F.prevStd || "" : "",
@@ -609,7 +612,7 @@ page("student", async v => {
     ${tab === "info" ? `
     <div class="card"><h2>વિદ્યાર્થી</h2>${kv([
       ["ફોર્મ ક્રમાંક", `${esc(s.formNo)} • ${fmtD(s.formDate)}${s.legacy ? " (જૂનું ફોર્મ)" : ""}`],
-      ["જન્મ તારીખ", fmtD(s.dob)], ["જ્ઞાતિ", esc(s.caste)], ["કોર્સ", esc((s.courses || []).join(", "))],
+      ["જન્મ તારીખ", fmtD(s.dob)], ["જ્ઞાતિ", esc(s.caste)], ["ધર્મ", esc(s.rel || "")], ["કોર્સ", esc((s.courses || []).join(", "))],
       ["શાળા", esc(s.school) + (s.schoolFrom ? ` (${esc(s.schoolFrom)}–${esc(s.schoolTo)})` : "")],
       ["સરનામું", esc([s.address, s.village, s.taluka, s.district].filter(Boolean).join(", "))],
       ["પહેલાં ટ્યુશન", s.prevTuition === "હા" ? `હા • ${esc(s.prevWhere)} ${s.prevStd ? "(ધો. " + esc(s.prevStd) + ")" : ""}` : esc(s.prevTuition)]
@@ -620,6 +623,7 @@ page("student", async v => {
       ["પિતા", esc([s.fatherEdu, s.fatherJob].filter(Boolean).join(" • "))], ["માતા (અભ્યાસ/વ્યવસાય)", esc([s.motherEdu, s.motherJob].filter(Boolean).join(" • "))],
       ["ભાઈ/બહેન", (s.siblings || []).map(x => esc(x.n) + (x.st === "હા" && x.s ? ` (ધો. ${esc(x.s)}${x.c ? ", " + esc(x.c) : ""})` : "")).join("<br>")]
     ])}</div>
+    <div id="famInfo"></div>
     ${s.note ? `<div class="card"><h2>Note</h2><p style="margin:0">${esc(s.note)}</p></div>` : ""}
     ${isAdmin() ? `<div class="card"><h2>લોગિન</h2>
       ${s.hasLogin === false ? `<p class="sub">લોગિન હજી બન્યું નથી (જૂનું ફોર્મ).</p><a class="btn line" href="#/old">${ic("key", 18)} "જૂનો ડેટા" માંથી લોગિન બનાવો</a>`
@@ -634,6 +638,12 @@ page("student", async v => {
     : tab === "att" ? `<div id="atttab" class="stack">${SKEL}</div>`
     : `<div class="empty">ગુણ આગળના ભાગમાં ચાલુ થશે.</div>`}`;
   $$("[data-ft]", v).forEach(b => b.onclick = () => { sessionStorage.setItem("gv_ftab", b.dataset.ft); route(); });
+  // વાલીએ પોતે ભરેલી માહિતી (મારું પાનું)
+  if ($("#famInfo", v) && s.parentId) getDoc(doc(db, "famInfo", s.parentId)).then(fs => {
+    const f = fs.exists() ? fs.data() : null, el = $("#famInfo", v); if (!f || !el) return;
+    el.innerHTML = `<div class="card"><h2>વાલીએ ભરેલી માહિતી</h2><div class="prof">${f.ph ? `<span class="ph lg"><img src="${f.ph}" alt="વાલીનો ફોટો"></span>` : ""}<div class="grow">${kv([
+      ["નામ", esc(f.nm || "")], ["વ્યવસાય", esc(f.job || "")], ["જન્મ તારીખ", fmtD(f.dob)], ["બીજો મોબાઇલ", f.mob2 ? `<a href="tel:${esc(f.mob2)}">${esc(f.mob2)}</a>` : ""]])}</div></div></div>`;
+  }).catch(() => {});
   if ($("#feetab", v)) feeTab($("#feetab", v), id, s).catch(e => { $("#feetab", v).innerHTML = `<div class="empty">ફી ખૂલી નહીં.</div>`; console.error(e); });
   if ($("#atttab", v)) (async () => {
     const ym = ymd().slice(0, 7), att = await loadStudentAtt(s, ym), m = studentMonth(att, id, ym), el = $("#atttab", v);

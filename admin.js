@@ -35,7 +35,7 @@ const chipVals = (root, name) => $$(`[data-chip="${name}"].on`, root).map(b => b
 page("home", async v => {
   const r = S.me.role, name = esc(S.profile?.name || "");
   if (isAdmin()) return (await import("./home.js")).dashboard(v);
-  if (r === "student" || r === "parent") return (await import("./students.js")).familyHome(v);
+  if (r === "student" || r === "parent") return (await import("./family.js")).famHome(v);
   if (r === "dataEntry") return (await import("./students.js")).entryPage(v);
   if (r === "teacher") return (await import("./att.js")).attHome(v);
   v.innerHTML = `<div class="card hello"><h1>નમસ્તે, ${name}</h1><p>${esc(ROLES[r]?.label || "")} • ${esc(branchName(S.branchId))}</p></div>
@@ -165,7 +165,37 @@ async function yearTab(el) {
     try { await setDoc(doc(db, "meta", "settings"), { currentYear: y, updatedAt: serverTimestamp() }, { merge: true }); S.year = y; saveCtx(); audit("year.set", y); toast("વર્ષ બદલાયું."); route(); }
     catch (e2) { fail(e2); }
   }));
+  if (isMaster()) festCard(el);
 }
+
+// ---------- બોર્ડ પરીક્ષાની તારીખ + ચાંદ પ્રમાણેના તહેવાર (વાલીના હોમ માટે) ----------
+async function festCard(el) {
+  const { moonFests, festKey } = await import("./fest.js");
+  const st = await getDoc(doc(db, "meta", "settings")).catch(() => null), cur = st?.exists() ? st.data() : {};
+  const sh = { ...(cur.fshift || {}) }, today = ymdL();
+  const L = moonFests().filter(f => f.d >= addDL(today, -2)).slice(0, 6);
+  const box = document.createElement("div"); box.className = "card"; el.appendChild(box);
+  const draw = () => {
+    box.innerHTML = `<h2>📝 બોર્ડ પરીક્ષા અને 🌙 તહેવાર</h2>
+      <p class="muted">વાલીના હોમ પર "બોર્ડ પરીક્ષાને ... દિવસ બાકી" દેખાશે. તારીખ ખબર ન હોય તો ખાલી રાખો.</p>
+      <div class="grid2"><div class="field"><label for="bd10">ધોરણ 10 બોર્ડ પરીક્ષા</label><input id="bd10" type="date" value="${esc(cur.board10 || "")}"></div>
+        <div class="field"><label for="bd12">ધોરણ 12 બોર્ડ પરીક્ષા</label><input id="bd12" type="date" value="${esc(cur.board12 || "")}"></div></div>
+      ${L.length ? `<span class="lbl">ચાંદ પ્રમાણેના તહેવાર: તારીખ બદલાય તો એક દિવસ ખસેડો</span>
+      ${L.map(f => { const k = festKey(f), n = Number(sh[k]) || 0, d = addDL(f.d, n);
+        return `<div class="row-between" style="gap:8px"><span class="grow"><b>${esc(f.t)}</b><span class="sub" style="display:block">${d.split("-").reverse().join("/")}${n ? ` (મૂળ ${f.d.split("-").reverse().join("/")})` : ""}</span></span>
+          <button type="button" class="btn line" data-sh="${k}" data-n="-1" aria-label="એક દિવસ પહેલાં">−1</button><button type="button" class="btn line" data-sh="${k}" data-n="1" aria-label="એક દિવસ પછી">+1</button></div>`; }).join("")}` : ""}
+      <button type="button" class="btn primary" id="fsave">સાચવો</button>`;
+    $$("[data-sh]", box).forEach(b => b.onclick = () => { const k = b.dataset.sh; sh[k] = Math.max(-2, Math.min(2, (Number(sh[k]) || 0) + Number(b.dataset.n))); cur.board10 = $("#bd10", box).value; cur.board12 = $("#bd12", box).value; draw(); });
+    $("#fsave", box).onclick = e => busy(e.currentTarget, async () => {
+      try { await setDoc(doc(db, "meta", "settings"), { board10: $("#bd10", box).value, board12: $("#bd12", box).value, fshift: sh, updatedAt: serverTimestamp() }, { merge: true });
+        audit("settings.fest", "board", `${$("#bd10", box).value} ${$("#bd12", box).value}`); toast("સચવાયું. વાલીની એપમાં થોડા કલાકમાં દેખાશે."); }
+      catch (e2) { fail(e2); }
+    });
+  };
+  draw();
+}
+const ymdL = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const addDL = (s, n) => { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() + n); return ymdL(d); };
 
 // ---------- લોગિન ----------
 async function loginsTab(el) {
