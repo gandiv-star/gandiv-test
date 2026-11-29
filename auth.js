@@ -18,8 +18,8 @@ const loginHtml = (msg = "") => `
   </div>
   <form class="login-form" id="loginForm" novalidate>
     <h2>લોગિન કરો</h2>
-    <div class="field"><label for="lid">તમારો ID (જેમ કે G101) અથવા ઈમેઇલ</label>
-      <input id="lid" autocomplete="username" autocapitalize="characters" placeholder="G101" required></div>
+    <div class="field"><label for="lid">તમારો ID (જેમ કે G101) • વાલી: મોબાઇલ નંબર પણ ચાલે</label>
+      <input id="lid" autocomplete="username" autocapitalize="characters" placeholder="G101 અથવા 98xxxxxxxx" required></div>
     <div class="field"><label for="lpw">પાસવર્ડ</label>
       <input id="lpw" type="password" autocomplete="current-password" placeholder="••••••" required></div>
     ${msg ? `<p class="form-err" role="alert">${esc(msg)}</p>` : ""}
@@ -41,8 +41,11 @@ export function showLogin(msg = "") {
       try {
         let email = id;
         if (!id.includes("@")) {
-          const ix = await getDoc(doc(db, "loginIndex", id.toUpperCase()));
-          if (!ix.exists()) return toast("આ ID મળ્યો નહીં. સાચો ID લખો.", true);
+          // વાલીનો મોબાઇલ નંબર (+91, જગ્યા, - ચાલે) → વાલી ID
+          const dg = id.replace(/[\s\-()]/g, "").replace(/^(\+?91|0)(?=\d{10}$)/, "");
+          let key = /^\d{10}$/.test(dg) ? dg : id.toUpperCase(), ix = await getDoc(doc(db, "loginIndex", key));
+          if (ix.exists() && ix.data().to) ix = await getDoc(doc(db, "loginIndex", ix.data().to));
+          if (!ix.exists() || !ix.data().email) return toast(/^\d{10}$/.test(dg) ? "આ નંબરથી લોગિન મળ્યું નહીં. વાલી ID (જેમ કે P101) થી લોગિન કરો." : "આ ID મળ્યો નહીં. સાચો ID લખો.", true);
           email = ix.data().email;
         }
         await signInWithEmailAndPassword(auth, email.toLowerCase(), pw);

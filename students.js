@@ -12,7 +12,7 @@ import {
   money, fmtD, ymd, waLink, appUrl, modal, closeModal
 } from "./core.js";
 import { ACADEMY } from "./config.js";
-import { createLogin, resetLogin, showCreds, reserveId } from "./admin.js";
+import { createLogin, resetLogin, showCreds, reserveId, setMobileLogin } from "./admin.js";
 import { feeTab, loadSched, dueLine, isFeeStaff } from "./fees.js";
 import { loadStudentAtt, studentMonth, calHtml, todayCard, canAtt } from "./att.js";
 import { bdayCard } from "./home.js";
@@ -152,7 +152,7 @@ page("admit", async v => {
   BATCHES = bs.docs.map(d => ({ id: d.id, ...d.data() })).filter(b => b.active !== false);
   if (editId) {
     if (!old?.exists()) { v.innerHTML = `<div class="empty">આ વિદ્યાર્થી મળ્યો નહીં.</div>`; return; }
-    EDIT = editId; F = { ...old.data(), photo: ph?.exists() ? ph.data().data : "" };
+    EDIT = editId; F = { ...old.data(), photo: ph?.exists() ? ph.data().data : "" }; F._mob0 = F.mobParent || "";
     F.fee = F.fee || {}; F.siblings = F.siblings || [];
   } else {
     EDIT = null;
@@ -464,8 +464,12 @@ async function saveAdmission() {
     b.set(doc(db, "photos", id), { branchId: S.branchId, parentId: F.parentId || "", data: F.photo || "" });
     b.set(rosterRef(), { branchId: S.branchId, yearId: S.year, list: { [id]: rosterEntry({ ...F, ...data }) } }, { merge: true });
     if (isAdmin() && F.hasLogin !== false) b.update(doc(db, "users", id), { name: data.name, mobile: data.mobStudent || mobParent });
+    // વાલીનો નંબર બદલાયો: વાલીના લોગિનમાં પણ નવો નંબર
+    const pMob = isAdmin() && F.parentId && F._mob0 && F._mob0 !== mobParent && mobParent.length === 10;
+    if (pMob) b.update(doc(db, "users", F.parentId), { mobile: mobParent });
     b.set(metaRef(), metaUpd, { merge: true });
     await b.commit();
+    if (pMob) setMobileLogin(F.parentId, mobParent);
     audit("student.edit", id, data.name);
     toast("ફેરફાર સચવાયો.");
     location.hash = `#/student/${encodeURIComponent(id)}`;
@@ -494,9 +498,10 @@ async function saveAdmission() {
       role: "parent", name: `${data.name} ના વાલી`, mobile: mobParent, branchId: S.branchId,
       extra: { childIds: [id], childNames: [data.name] }
     });
-    parent = { loginId: parentCreds.loginId, name: parentCreds.name, childNames: [data.name], isNew: true };
+    parent = { loginId: parentCreds.loginId, name: parentCreds.name, childNames: [data.name], isNew: true, mob: parentCreds.mobLogin };
   } else {
     await updateDoc(doc(db, "users", parent.loginId), { childIds: arrayUnion(id), childNames: arrayUnion(data.name) });
+    parent.mob = await setMobileLogin(parent.loginId, mobParent);
   }
   // 4) વિદ્યાર્થીની ફાઇલ, ફોટો, યાદી, સૂચનો — એકસાથે
   const full = {
@@ -561,7 +566,7 @@ function showDone(s, st, parent, pc) {
   const msg = [
     `${ACADEMY.name}`, `નમસ્તે, ${s.name} નો પ્રવેશ ધો. ${s.std} માં થયો છે. (ફોર્મ ક્રમાંક ${s.formNo})`, `એપ: ${appUrl()}`, ``,
     `વિદ્યાર્થી ID: ${st.loginId}`, `કામચલાઉ પાસવર્ડ: ${st.pwd}`,
-    ...(pc ? [``, `વાલી ID: ${pc.loginId}`, `કામચલાઉ પાસવર્ડ: ${pc.pwd}`] : [``, `વાલી ID: ${parent.loginId} (પહેલેથી છે, એ જ પાસવર્ડ)`]),
+    ...(pc ? [``, `વાલી ID: ${pc.loginId}`, ...(parent.mob ? [`(અથવા ID ની જગ્યાએ મોબાઇલ નંબર ${s.mobParent} લખો)`] : []), `કામચલાઉ પાસવર્ડ: ${pc.pwd}`] : [``, `વાલી ID: ${parent.loginId}${parent.mob ? ` અથવા મોબાઇલ નંબર ${s.mobParent}` : ""} (પહેલેથી છે, એ જ પાસવર્ડ)`]),
     ``, `પહેલા લોગિન પર તમારો પોતાનો પાસવર્ડ રાખજો.`
   ].join("\n");
   v.innerHTML = `
@@ -975,8 +980,9 @@ async function makeLogins(g) {
     parent = { id: p.loginId, pwd: "" };
   } else {
     const c = await createLogin({ role: "parent", name: `${names[0]} ના વાલી`, mobile: m, branchId: S.branchId, extra: { childIds: ids, childNames: names } });
-    parent = { id: c.loginId, pwd: c.pwd };
+    parent = { id: c.loginId, pwd: c.pwd, mob: c.mobLogin };
   }
+  if (!parent.pwd) parent.mob = await setMobileLogin(parent.id, m);
   const b = writeBatch(db);
   kids.forEach(k => {
     b.update(doc(db, "students", k.id), { parentId: parent.id, hasLogin: true });
@@ -989,7 +995,7 @@ async function makeLogins(g) {
   const msg = [
     ACADEMY.name, `નમસ્તે, આપણી એકેડેમીની નવી એપ તૈયાર છે.`, `એપ: ${appUrl()}`, ``,
     ...kids.flatMap(k => [`${k.name}`, `વિદ્યાર્થી ID: ${k.id}`, `કામચલાઉ પાસવર્ડ: ${k.pwd}`, ``]),
-    `વાલી ID: ${parent.id}`, parent.pwd ? `કામચલાઉ પાસવર્ડ: ${parent.pwd}` : `(પહેલેથી છે, એ જ પાસવર્ડ)`, ``,
+    `વાલી ID: ${parent.id}`, ...(parent.mob ? [`(અથવા ID ની જગ્યાએ મોબાઇલ નંબર ${m} લખો)`] : []), parent.pwd ? `કામચલાઉ પાસવર્ડ: ${parent.pwd}` : `(પહેલેથી છે, એ જ પાસવર્ડ)`, ``,
     `પહેલા લોગિન પર તમારો પોતાનો પાસવર્ડ રાખજો.`
   ].join("\n");
   return { kids, parent, msg, wa: kids[0].wa || m };

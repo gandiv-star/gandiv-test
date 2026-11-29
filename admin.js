@@ -165,7 +165,30 @@ async function yearTab(el) {
     try { await setDoc(doc(db, "meta", "settings"), { currentYear: y, updatedAt: serverTimestamp() }, { merge: true }); S.year = y; saveCtx(); audit("year.set", y); toast("વર્ષ બદલાયું."); route(); }
     catch (e2) { fail(e2); }
   }));
-  if (isMaster()) festCard(el);
+  if (isMaster()) { festCard(el); mobCard(el); }
+}
+
+// ---------- જૂના વાલી: મોબાઇલ નંબરથી લોગિન એક સાથે ચાલુ ----------
+function mobCard(el) {
+  const box = document.createElement("div"); box.className = "card"; el.appendChild(box);
+  box.innerHTML = `<h2>📱 વાલીનું મોબાઇલ નંબરથી લોગિન</h2>
+    <p class="muted">નવા વાલીનું આપમેળે ચાલુ થાય છે. પહેલાંના વાલી (જૂનો ડેટા) માટે આ બટન એક વાર દબાવો. ID થી લોગિન પણ ચાલુ જ રહેશે.</p>
+    <button type="button" class="btn primary" id="mobAll">${esc(branchName(S.branchId))}ના બધા વાલી માટે ચાલુ કરો</button><p class="hint" id="mobRes"></p>`;
+  $("#mobAll", box).onclick = e => busy(e.currentTarget, async () => {
+    try {
+      const q = await getDocs(query(collection(db, "users"), where("branchId", "==", S.branchId), where("role", "==", "parent")));
+      const list = q.docs.map(d => d.data()).filter(u => u.active !== false);
+      let ok = 0, no = 0, other = 0;
+      for (const [i, u] of list.entries()) {
+        $("#mobRes", box).textContent = `${i + 1} / ${list.length}…`;
+        if (String(u.mobile || "").replace(/\D/g, "").length < 10) { no++; continue; }
+        (await setMobileLogin(u.loginId, u.mobile)) ? ok++ : other++;
+      }
+      audit("parents.mobileLogin", S.branchId, `${ok}/${list.length}`);
+      $("#mobRes", box).textContent = `✓ ${ok} વાલીનું ચાલુ થયું${no ? ` • ${no} નો નંબર નથી` : ""}${other ? ` • ${other} નો નંબર બીજી શાખાના વાલી પાસે છે (એ ID થી લોગિન કરે)` : ""}.`;
+      toast("વાલી હવે મોબાઇલ નંબરથી લોગિન કરી શકશે.");
+    } catch (e2) { fail(e2); }
+  });
 }
 
 // ---------- બોર્ડ પરીક્ષાની તારીખ + ચાંદ પ્રમાણેના તહેવાર (વાલીના હોમ માટે) ----------
@@ -309,7 +332,20 @@ export async function createLogin({ role, name, mobile = "", branchId, extra = {
   b.set(doc(db, "loginIndex", loginId), { email });
   await b.commit();
   audit("user.create", loginId, `${role} ${name}`);
-  return { loginId, pwd, name, mobile };
+  const mobLogin = role === "parent" ? await setMobileLogin(loginId, mobile) : false;
+  return { loginId, pwd, name, mobile, mobLogin };
+}
+// વાલી: મોબાઇલ નંબરથી પણ લોગિન. loginIndex/{મોબાઇલ} = { to: "P101" }
+// નંબર બીજા વાલી (બીજી શાખા) પાસે હોય તો કંઈ ન બદલો: એ વાલી ID થી લોગિન કરે
+export async function setMobileLogin(loginId, mobile) {
+  const m = String(mobile || "").replace(/\D/g, "").slice(-10);
+  if (m.length !== 10 || !loginId) return false;
+  try {
+    const ex = await getDoc(doc(db, "loginIndex", m));
+    if (ex.exists() && ex.data().to === loginId) return true;
+    await setDoc(doc(db, "loginIndex", m), { to: loginId });   // જૂનો (નંબર બદલાયેલો) હોય તો જ નિયમ બદલવા દે
+    return true;
+  } catch (e) { console.warn("mobile login", m, e?.code || e); return false; }
 }
 
 // પાસવર્ડ રીસેટ (મફત પ્લાનમાં): એ જ ID માટે નવું ખાતું, જૂનું બંધ
@@ -328,13 +364,15 @@ export async function resetLogin(u) {
   b.set(doc(db, "loginIndex", u.loginId), { email });
   await b.commit();
   audit("user.reset", u.loginId);
-  return { loginId: u.loginId, pwd, name: u.name, mobile: u.mobile };
+  const mobLogin = u.role === "parent" ? await setMobileLogin(u.loginId, u.mobile) : false;
+  return { loginId: u.loginId, pwd, name: u.name, mobile: u.mobile, mobLogin };
 }
 
-export function showCreds({ loginId, pwd, name, mobile }, title) {
-  const text = `${ACADEMY.name}\nનમસ્તે ${name},\nએપ: ${appUrl()}\nID: ${loginId}\nકામચલાઉ પાસવર્ડ: ${pwd}\nપહેલા લોગિન પર તમારો પોતાનો પાસવર્ડ રાખજો.`;
+export function showCreds({ loginId, pwd, name, mobile, mobLogin }, title) {
+  const m10 = String(mobile || "").replace(/\D/g, "").slice(-10);
+  const text = `${ACADEMY.name}\nનમસ્તે ${name},\nએપ: ${appUrl()}\nID: ${loginId}${mobLogin ? `\n(અથવા ID ની જગ્યાએ મોબાઇલ નંબર ${m10} લખો)` : ""}\nકામચલાઉ પાસવર્ડ: ${pwd}\nપહેલા લોગિન પર તમારો પોતાનો પાસવર્ડ રાખજો.`;
   const d = modal(title, `
-    <div class="creds"><div><span>ID</span><b>${esc(loginId)}</b></div><div><span>કામચલાઉ પાસવર્ડ</span><b>${esc(pwd)}</b></div></div>
+    <div class="creds"><div><span>ID</span><b>${esc(loginId)}</b></div>${mobLogin ? `<div><span>અથવા મોબાઇલ નંબર</span><b>${esc(m10)}</b></div>` : ""}<div><span>કામચલાઉ પાસવર્ડ</span><b>${esc(pwd)}</b></div></div>
     <p class="hint">આ પાસવર્ડ ફરી દેખાશે નહીં. અત્યારે જ મોકલો અથવા લખી લો.</p>
     <div class="stack">
       <a class="btn wa big" target="_blank" rel="noopener" href="${waLink(mobile, text)}">${ic("share", 20)} WhatsApp પર મોકલો</a>
