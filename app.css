@@ -687,3 +687,7 @@ html.fnight .fam .bottom a.on { color: #FDE68A; }
 html.fnight .fh-greet:not(.dark) { filter: brightness(.88); }
 @media (prefers-reduced-motion: reduce) { .fh-greet, .b3, .fring .arc, .fatt .col, .fsb .fl, .fhint .hand { animation: none !important; transition: none !important; } }
 html.fnight .fme .pbar { background: #1A2350; } html.fnight .mepic .cam { border-color: #111938; }
+/* પાસવર્ડ 👁 */
+.pwwrap { position: relative; display: block; width: 100%; }
+.pwwrap input { width: 100%; padding-right: 52px !important; }
+.pweye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; background: none; color: var(--muted); display: grid; place-items: center; cursor: pointer; border-radius: 10px; }

@@ -152,6 +152,23 @@ export const ICON = {
 };
 export const ic = (n, size = 22) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n] || ""}</svg>`;
 
+// ---------- પાસવર્ડ: 👁 દબાવો એટલે લખેલો પાસવર્ડ દેખાય ----------
+const EYE = '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
+const EYE_OFF = '<path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3.3 4M6.6 6.6C3.8 8.4 2 12 2 12s4 7 10 7a9.6 9.6 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>';
+const eyeSvg = p => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+function pwEyes(root = document) {
+  root.querySelectorAll?.('input[type="password"]:not([data-eye])').forEach(inp => {
+    inp.dataset.eye = "1";
+    const w = document.createElement("span"); w.className = "pwwrap";
+    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    const b = document.createElement("button"); b.type = "button"; b.className = "pweye"; b.setAttribute("aria-label", "પાસવર્ડ બતાવો"); b.innerHTML = eyeSvg(EYE);
+    b.onclick = () => { const show = inp.type === "password"; inp.type = show ? "text" : "password"; b.innerHTML = eyeSvg(show ? EYE_OFF : EYE); b.setAttribute("aria-label", show ? "પાસવર્ડ છુપાવો" : "પાસવર્ડ બતાવો"); inp.focus(); };
+    w.appendChild(b);
+  });
+}
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && pwEyes(n)))).observe(document.documentElement, { childList: true, subtree: true });
+pwEyes();
+
 // ---------- વાઇબ્રેશન (Android માં; iPhone માં બ્રાઉઝર સપોર્ટ કરતું નથી) ----------
 const VIB = { tap: 8, ok: 18, err: [35, 50, 35], done: [20, 60, 40] };
 export function buzz(kind = "tap") {
