@@ -58,13 +58,34 @@ export function famName() {
   if (!f) return "";
   return /(ભાઈ|ભાઇ|બેન|બહેન|જી)$/.test(f) ? f : f + "ભાઈ";
 }
+// ---------- બોલવાની કતાર: એક પૂરું થાય પછી જ બીજું (સ્વાગત પહેલાં, અભિનંદન પછી) ----------
+const SQ = []; let sqBusy = false, sqArmed = false;
+const guV = () => (window.speechSynthesis?.getVoices() || []).find(v => /^gu/i.test(v.lang));
+export function speakQ(text, pre = null) { if (!soundOn()) { try { pre?.(); } catch {} return; } SQ.push({ text, pre }); sqRun(); }
+function sqRun() {
+  if (sqBusy || !SQ.length) return;
+  // બ્રાઉઝર પહેલા ટચ પછી જ અવાજ વગાડવા દે
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) {
+    if (!sqArmed) { sqArmed = true; addEventListener("pointerdown", () => { sqArmed = false; sqRun(); }, { once: true }); }
+    return;
+  }
+  sqBusy = true; const it = SQ.shift(); let fin = false;
+  const done = () => { if (fin) return; fin = true; sqBusy = false; setTimeout(sqRun, 500); };
+  const talk = (tries = 0) => {
+    const ss = window.speechSynthesis;
+    if (ss && !ss.getVoices().length && tries < 8) return setTimeout(() => talk(tries + 1), 150);
+    const v = guV(); if (!ss || !v || !it.text) return setTimeout(done, 300);
+    const u = new SpeechSynthesisUtterance(it.text); u.voice = v; u.lang = v.lang; u.rate = .95; u.onend = done; u.onerror = done;
+    ss.speak(u); setTimeout(done, 3000 + it.text.length * 120);   // અવાજ અટકે તો પણ આગળ વધો
+  };
+  if (it.pre) { try { it.pre(); } catch {} setTimeout(talk, 1200); } else talk();
+}
 // એપ ખોલે ત્યારે દર વખતે: પહેલાં મધુર સ્વર, પછી બોલીને સ્વાગત
 export function famWelcome() {
   try { if (sessionStorage.getItem("gv_fw")) return; sessionStorage.setItem("gv_fw", "1"); } catch {}
   const nm = famName();
-  const go = () => { buzz([20, 60, 20]); welcomeTune(); setTimeout(() => say(`${nm ? nm + ", " : ""}ગાંડિવ એકેડેમીમાં આપનું સ્વાગત છે`, []), 1100); };
-  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) addEventListener("pointerdown", go, { once: true });
-  else go();
+  if (!soundOn()) return buzz([20, 60, 20]);
+  SQ.unshift({ text: `${nm ? nm + ", " : ""}ગાંડિવ એકેડેમીમાં આપનું સ્વાગત છે`, pre: () => { buzz([20, 60, 20]); welcomeTune(); } }); sqRun();
 }
 
 // ================= રાતનો રંગ =================
@@ -267,11 +288,11 @@ export async function famHome(v) {
   $$("[data-kid]", v).forEach(b => b.onclick = () => { LS.set(kidKey(), b.dataset.kid); famHome(v); });
   $(".fnews", v)?.addEventListener("click", () => T.tone === "bad" || T.tone === "warn" ? concern() : T.tone === "good" ? good() : bubble());
   // જન્મદિવસ / નવું ટોપર પરિણામ: એક જ વાર ઉજવણી
-  const once = (key, fn) => { try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); setTimeout(fn, 1600); } catch {} };
-  if (G.kb) once(`gv_fb_${bk.id}_${D.today}`, () => { confetti(); setTimeout(() => say(S.me.role === "student" ? `${name}, જન્મદિવસની ખૂબ ખૂબ શુભકામના` : `${first(bk.name)}ને જન્મદિવસની ખૂબ ખૂબ શુભકામના`, []), 900); });
-  else if (G.pb) once(`gv_fb_${S.me.loginId}_${D.today}`, () => { confetti(); setTimeout(() => say(`${name}, જન્મદિવસની ખૂબ ખૂબ શુભકામના`, []), 900); });
+  const once = (key, fn) => { try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); fn(); } catch {} };
+  if (G.kb) once(`gv_fb_${bk.id}_${D.today}`, () => speakQ(S.me.role === "student" ? `${name}, જન્મદિવસની ખૂબ ખૂબ શુભકામના` : `${first(bk.name)}ને જન્મદિવસની ખૂબ ખૂબ શુભકામના`, confetti));
+  else if (G.pb) once(`gv_fb_${S.me.loginId}_${D.today}`, () => speakQ(`${name}, જન્મદિવસની ખૂબ ખૂબ શુભકામના`, confetti));
   const top = D.freshNew.find(t => t.rank);
-  if (top) once(`gv_fc_${k.id}_${top.id}`, () => { confetti(); setTimeout(() => say(`અભિનંદન! ${first(k.name)}ને ${top.sub}માં ${num(top.m)} ગુણ, વર્ગમાં ${top.rank} મો ક્રમ!`, []), 900); });
+  if (top) once(`gv_fc_${k.id}_${top.id}`, () => speakQ(`અભિનંદન! ${first(k.name)}ને ${top.sub}માં ${num(top.m)} ગુણ, વર્ગમાં ${top.rank} મો ક્રમ!`, confetti));
 }
 
 // ---------- રવિવારનો અઠવાડિયાનો હિસાબ ----------
