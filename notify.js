@@ -49,8 +49,8 @@ export async function myNotices() {
   const seen = new Set(); return rows.filter(n => !seen.has(n.id) && seen.add(n.id)).sort((a, b) => (b.pin ? 1 : 0) - (a.pin ? 1 : 0) || b.at - a.at);
 }
 const seenKey = () => "gv_nseen_" + S.me.loginId;
-const seenSet = () => { try { return new Set(JSON.parse(localStorage.getItem(seenKey()) || "[]")); } catch { return new Set(); } };
-function markSeen(ids) {
+export const seenSet = () => { try { return new Set(JSON.parse(localStorage.getItem(seenKey()) || "[]")); } catch { return new Set(); } };
+export function markSeen(ids) {
   const s = seenSet(); ids.forEach(i => s.add(i));
   try { localStorage.setItem(seenKey(), JSON.stringify([...s].slice(-400))); } catch {}
 }
@@ -68,6 +68,7 @@ export async function refreshBell() {
   try {
     const list = await myNotices(), seen = seenSet(), n = list.filter(x => !seen.has(x.id) && x.by !== S.me.loginId).length;
     const bd = $(".bdg", b); bd.textContent = n > 9 ? "9+" : n; bd.hidden = !n;
+    const tb = $('.bottom [data-nav="notices"] .bdg'); if (tb) { tb.textContent = bd.textContent; tb.hidden = !n; }
     b.setAttribute("aria-label", n ? `${n} નવી નોટિસ` : "નોટિસ");
   } catch {} finally { bellBusy = false; }
 }
@@ -86,7 +87,11 @@ export async function homeNoticeHtml() {
 }
 
 // ================= નોટિસ બોર્ડ =================
+// વાલી/વિદ્યાર્થી: family.js નું નવું સૂચના પાનું
+let famNoticesFn = null;
+export const setFamNotices = fn => (famNoticesFn = fn);
 page("notices", async v => {
+  if (FAMILY() && famNoticesFn) return famNoticesFn(v);
   const list = await myNotices(), seen = seenSet();
   let f = sessionStorage.getItem("gv_nf") || "";
   const draw = () => {
@@ -245,7 +250,7 @@ function shrink(file) {
 
 // ================= ફોન નોટિફિકેશન =================
 const pushReady = () => !!(PUSH?.vapid && PUSH?.url && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window);
-function pushAskHtml() {
+export function pushAskHtml() {
   if (!pushReady() || Notification.permission !== "default" || !S.me || S.me.role === "dataEntry") return "";
   if (sessionStorage.getItem("gv_pushlater")) return "";
   return `<div class="card pushask"><span class="nic">🔔</span><span class="grow"><b>ફોન પર નોટિફિકેશન ચાલુ કરો</b>
