@@ -719,15 +719,16 @@ page("viewas", async v => {
   const id = hashArg();
   const [ss, ps, sched] = await Promise.all([getDoc(doc(db, "students", id)), getDoc(doc(db, "photos", id)).catch(() => null), loadSched()]);
   if (!ss.exists()) { v.innerHTML = `<div class="empty">વિદ્યાર્થી મળ્યો નહીં.</div>`; return; }
-  const s = ss.data(), photo = ps?.exists() ? ps.data().data : "", dia = await familyDiaryHtml(s, id).catch(() => "");
+  const s = ss.data(), photo = ps?.exists() ? ps.data().data : "";
   document.documentElement.style.setProperty("--role", "#C2410C");
   $("#app").innerHTML = `
     <div class="viewas" role="status">${ic("eye", 20)}<b>તમે ${esc(id)} ની એપ જુઓ છો (ફક્ત જોવા માટે)</b><button type="button" id="vx">બંધ કરો</button></div>
     <div class="main">
       <header class="top"><img src="logo.png" alt="ગાંડિવ એકેડેમીનો લોગો" class="top-logo"><div class="top-who"><b>${esc(s.name)}</b><span>${cls(s.std, s.batchName)} • ${esc(branchName(s.branchId))}</span></div><span class="role-chip">વિદ્યાર્થી</span></header>
-      <main class="view viewonly" inert>${studentHomeHtml(s, photo, sched, false, null, "", dia)}
+      <main class="view viewonly" inert><div id="vav" class="stack">${SKEL}</div>
         <div class="note old">${ic("info", 20)}<div>આ સ્ક્રીનમાં કોઈ બટન કામ નહીં કરે, બદલાવ સચવાશે નહીં. વિદ્યાર્થીને શું દેખાય છે તે ચકાસવા માટે જ.</div></div></main>
     </div>`;
+  (await import("./family.js")).famPreview($("#vav"), { id, ...s, photo }).catch(e => { $("#vav").innerHTML = `<div class="empty">ખૂલ્યું નહીં: ${esc(e.message || e)}</div>`; });
   $("#vx").onclick = () => { location.hash = `#/student/${encodeURIComponent(id)}`; renderShell(); };
   window.addEventListener("hashchange", function back() { window.removeEventListener("hashchange", back); if ($(".viewas")) renderShell(); });
 });

@@ -16,6 +16,9 @@ import { posterModal, TDESIGNS, topperPoster as drawTopper } from "./toppers.js"
 import { QUOTES, festFor, ART, DARK_TH } from "./fest.js";
 
 const FAM = () => ["student", "parent"].includes(S.me?.role);
+// સંચાલક "વિદ્યાર્થી તરીકે જુઓ": VIEW = { kid } (ફક્ત જોવા માટે, કંઈ સચવાય નહીં)
+let VIEW = null;
+const ROLE = () => (VIEW ? "student" : S.me?.role);
 const arg = i => decodeURIComponent(location.hash.split("/")[i] || "");
 const addDays = (date, n) => { const d = new Date(date + "T00:00:00"); d.setDate(d.getDate() + n); return ymd(d); };
 const shiftYm = (ym, k) => { const [y, m] = ym.split("-").map(Number); const d = new Date(y, m - 1 + k, 1); return `${d.getFullYear()}-${z2(d.getMonth() + 1)}`; };
@@ -51,7 +54,8 @@ const partyTune = () => { if (soundOn()) [784, 988, 1175, 1568].forEach((f, i) =
 // ================= નામ =================
 // વાલી: મારું પાનું → નામ, નહીં તો બાળકના નામમાંથી પિતાનું નામ ("પટેલ જહાનવી ગોપાલભાઈ" → ગોપાલભાઈ)
 export function famName() {
-  if (S.me?.role === "student") return first(S.profile?.name);
+  if (VIEW) return first(VIEW.kid.name);
+  if (ROLE() === "student") return first(S.profile?.name);
   const fi = LS.get("gv_fi_" + S.me?.loginId) || {};
   if (fi.nm) return fi.nm;
   const p = String((S.profile?.childNames || [])[0] || "").trim().split(/\s+/), f = p[2] || "";
@@ -116,8 +120,9 @@ export function confetti() {
 // ================= માહિતી લાવો =================
 let kidsC = null;
 async function myKids() {
+  if (VIEW) return [VIEW.kid];
   if (kidsC?.who === S.me.loginId && Date.now() - kidsC.at < 60000) return kidsC.list;
-  const ids = S.me.role === "student" ? [S.me.loginId] : (S.profile?.childIds || []);
+  const ids = ROLE() === "student" ? [S.me.loginId] : (S.profile?.childIds || []);
   const list = (await Promise.all(ids.map(async id => {
     const [x, p] = await Promise.all([getDoc(doc(db, "students", id)).catch(() => null), getDoc(doc(db, "photos", id)).catch(() => null)]);
     return x?.exists() ? { id, ...x.data(), photo: p?.exists() ? p.data().data : "" } : null;
@@ -208,10 +213,10 @@ const ph = (k, cls = "") => k.photo ? `<img class="${cls}" src="${k.photo}" alt=
 // ઉપરનો શુભેચ્છા ભાગ (સમય / તહેવાર / જન્મદિવસ)
 function greetHtml({ name, kid, rel, shift, fi }) {
   const today = ymd(), d = new Date();
-  const kb = kid && isBday(kid.dob), pb = S.me.role === "parent" && fi?.dob && fi.dob.slice(5) === today.slice(5);
+  const kb = kid && isBday(kid.dob), pb = ROLE() === "parent" && fi?.dob && fi.dob.slice(5) === today.slice(5);
   const f = !kb && !pb ? festFor(today, rel, shift) : null;
   let th, art, hello, sub = dayLabel(d), q;
-  if (kb) { th = "bday"; art = ART.bday; hello = S.me.role === "student" ? `${esc(name)},<br>જન્મદિવસની શુભકામના 🎂` : `${esc(first(kid.name))}ને<br>જન્મદિવસની શુભકામના 🎂`; sub = "ગાંડિવ પરિવાર તરફથી"; q = "આજનો દિવસ ખાસ છે. ભગવાન ખૂબ ખુશી, સારું સ્વાસ્થ્ય અને સફળતા આપે."; }
+  if (kb) { th = "bday"; art = ART.bday; hello = ROLE() === "student" ? `${esc(name)},<br>જન્મદિવસની શુભકામના 🎂` : `${esc(first(kid.name))}ને<br>જન્મદિવસની શુભકામના 🎂`; sub = "ગાંડિવ પરિવાર તરફથી"; q = "આજનો દિવસ ખાસ છે. ભગવાન ખૂબ ખુશી, સારું સ્વાસ્થ્ય અને સફળતા આપે."; }
   else if (pb) { th = "bday"; art = ART.bday; hello = `${esc(name)},<br>જન્મદિવસની શુભકામના 🎂`; sub = "ગાંડિવ પરિવાર તરફથી"; q = "આપનું વર્ષ સ્વાસ્થ્ય, સુખ અને સંતોષથી ભરેલું રહે."; }
   else if (f) { th = f.th; art = ART[f.a] || ART.star; hello = `${esc(f.t)}${name ? `,<br>${esc(name)}` : ""} ${f.e}`; sub = f.sub ? `${dayLabel(d)} • ${f.sub}` : dayLabel(d); q = f.m; }
   else { const p = period(); th = "t" + p; art = ART[p]; hello = `${HELLO[p]}${name ? `,<br>${esc(name)}` : ""} 🙏`; q = QUOTES[dayOfYear() % QUOTES.length]; }
@@ -221,13 +226,13 @@ function greetHtml({ name, kid, rel, shift, fi }) {
 
 // "આજે" નું સૌથી જરૂરી એક
 function todayItem(D, notes) {
-  const k = D.k, nm = first(k.name), who = S.me.role === "student" ? "તમે" : nm, sid = encodeURIComponent(k.id), ym = D.today.slice(0, 7);
-  if (D.st === "a") return { ic: "❗", t: `આજે ${who} ક્લાસમાં ગેરહાજર ${S.me.role === "student" ? "છો" : "છે"}`, s: k.batchName || "", href: `#/attrep/${sid}/${ym}`, tone: "bad" };
+  const k = D.k, nm = first(k.name), who = ROLE() === "student" ? "તમે" : nm, sid = encodeURIComponent(k.id), ym = D.today.slice(0, 7);
+  if (D.st === "a") return { ic: "❗", t: `આજે ${who} ક્લાસમાં ગેરહાજર ${ROLE() === "student" ? "છો" : "છે"}`, s: k.batchName || "", href: `#/attrep/${sid}/${ym}`, tone: "bad" };
   if (D.st === "l") return { ic: "⏰", t: `આજે ${who} મોડા આવ્યા`, s: D.late ? `આવ્યા ${D.late}` : "", href: `#/attrep/${sid}/${ym}`, tone: "warn" };
   const r = D.freshNew[0];
   if (r) { const p = pct(r.m, r.max); return { ic: r.rank ? "🏆" : "📝", t: r.m === "ab" ? `${r.sub}ની ટેસ્ટમાં ગેરહાજર` : `${r.sub}માં ${num(r.m)}/${num(r.max)}${r.rank === 1 ? " • વર્ગમાં પ્રથમ 🎉" : r.rank ? ` • ક્રમ ${r.rank} 🎉` : ""}`, s: `${r.name || "ટેસ્ટ"} • ${fmtD(r.date)}${p != null ? " • " + p + "%" : ""}`, href: `#/myresults/${sid}`, tone: r.rank || p >= 80 ? "good" : "" }; }
   const m = D.hwMiss[0];
-  if (m) return { ic: "📘", t: `${m.date === addDays(D.today, -1) ? "ગઈકાલનું" : fmtD(m.date) + " નું"} ${m.sub} ગૃહકાર્ય ${m.chk[k.id] === "n" ? "નથી કર્યું" : "અધૂરું છે"}`, s: S.me.role === "parent" ? nm : "", href: `#/mydiary/${sid}`, tone: "warn" };
+  if (m) return { ic: "📘", t: `${m.date === addDays(D.today, -1) ? "ગઈકાલનું" : fmtD(m.date) + " નું"} ${m.sub} ગૃહકાર્ય ${m.chk[k.id] === "n" ? "નથી કર્યું" : "અધૂરું છે"}`, s: ROLE() === "parent" ? nm : "", href: `#/mydiary/${sid}`, tone: "warn" };
   const n = notes[0];
   if (n) return { ic: KINDS[n.k]?.[1] || "📢", t: n.t, s: `${KINDS[n.k]?.[0] || "નોટિસ"} • નવી સૂચના`, href: `#/notice/${encodeURIComponent(n.id)}`, tone: "" };
   if (D.hwDue.length) { const h = D.hwDue[0]; return { ic: "📘", t: `${h.sub}: ${h.hw}`, s: `ગૃહકાર્ય${h.due ? " • જમા " + fmtD(h.due) : ""}${D.hwDue.length > 1 ? ` • બીજાં ${D.hwDue.length - 1}` : ""}`, href: `#/mydiary/${sid}`, tone: "" }; }
@@ -239,7 +244,7 @@ export async function famHome(v) {
   const kids = await myKids();
   if (!kids.length) { v.innerHTML = `${GRAD}<div class="empty">હજુ કોઈ બાળક જોડાયેલું નથી. શાખાનો સંપર્ક કરો.</div>`; return; }
   const k = pickKid(kids, null);
-  const [D, sched, fi, set, notes] = await Promise.all([kidData(k), loadSched(), famInfo(), settings(), myNotices().catch(() => [])]);
+  const [D, sched, fi, set, notes] = await Promise.all([kidData(k), loadSched(), famInfo(), settings(), VIEW ? [] : myNotices().catch(() => [])]);
   const seen = seenSet(), unseen = notes.filter(n => !seen.has(n.id) && n.by !== S.me.loginId);
   const name = famName(), ym = D.today.slice(0, 7), sid = encodeURIComponent(k.id);
   const bk = isBday(k.dob) ? k : kids.find(x => isBday(x.dob)) || k;
@@ -250,7 +255,7 @@ export async function famHome(v) {
   const T = todayItem(D, unseen);
   const sunday = new Date().getDay() === 0;
   const week = sunday ? weekSum(D) : null;
-  const filled = S.me.role === "parent" ? [fi.ph, fi.job, fi.dob, fi.mob2].filter(Boolean).length : 4;
+  const filled = ROLE() === "parent" ? [fi.ph, fi.job, fi.dob, fi.mob2].filter(Boolean).length : 4;
   const prof = Math.min(100, 20 + filled * 20);
   const todayBox = { p: ["✅", "હાજર", ""], l: ["⏰", "મોડા", "warn"], a: ["❌", "ગેરહાજર", "bad"], h: ["📝", "રજા", ""], hol: ["🏖️", "વર્ગ નથી", ""] }[D.st] || ["⏳", "હજુ નહીં", "none"];
   const tiles = [
@@ -264,7 +269,7 @@ export async function famHome(v) {
     ["ref", "ભલામણ", `#/refer/${sid}`, ""]
   ];
   v.innerHTML = `${GRAD}
-    ${pushAskHtml()}
+    ${VIEW ? "" : pushAskHtml()}
     ${G.html}
     ${kids.length > 1 ? `<div class="fkids" role="tablist" aria-label="બાળક પસંદ કરો">${kids.map(x => `<button type="button" role="tab" class="fkid ${x.id === k.id ? "on" : ""}" data-kid="${esc(x.id)}" aria-selected="${x.id === k.id}">${ph(x)}${esc(first(x.name))}</button>`).join("")}</div>` : ""}
     <div class="fhero">
@@ -288,8 +293,8 @@ export async function famHome(v) {
   $$("[data-kid]", v).forEach(b => b.onclick = () => { LS.set(kidKey(), b.dataset.kid); famHome(v); });
   $(".fnews", v)?.addEventListener("click", () => T.tone === "bad" || T.tone === "warn" ? concern() : T.tone === "good" ? good() : bubble());
   // જન્મદિવસ / નવું ટોપર પરિણામ: એક જ વાર ઉજવણી
-  const once = (key, fn) => { try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); fn(); } catch {} };
-  if (G.kb) once(`gv_fb_${bk.id}_${D.today}`, () => speakQ(S.me.role === "student" ? `${name}, જન્મદિવસની ખૂબ ખૂબ શુભકામના` : `${first(bk.name)}ને જન્મદિવસની ખૂબ ખૂબ શુભકામના`, confetti));
+  const once = (key, fn) => { if (VIEW) return; try { if (localStorage.getItem(key)) return; localStorage.setItem(key, "1"); fn(); } catch {} };
+  if (G.kb) once(`gv_fb_${bk.id}_${D.today}`, () => speakQ(ROLE() === "student" ? `${name}, જન્મદિવસની ખૂબ ખૂબ શુભકામના` : `${first(bk.name)}ને જન્મદિવસની ખૂબ ખૂબ શુભકામના`, confetti));
   else if (G.pb) once(`gv_fb_${S.me.loginId}_${D.today}`, () => speakQ(`${name}, જન્મદિવસની ખૂબ ખૂબ શુભકામના`, confetti));
   const top = D.freshNew.find(t => t.rank);
   if (top) once(`gv_fc_${k.id}_${top.id}`, () => speakQ(`અભિનંદન! ${first(k.name)}ને ${top.sub}માં ${num(top.m)} ગુણ, વર્ગમાં ${top.rank} મો ક્રમ!`, confetti));
@@ -304,7 +309,7 @@ function weekSum(D) {
   return { p: days.filter(x => x.st !== "a").length, n: days.length, tests, hwD, hwT: hw.length, miss: hw.length - hwD, abs: days.filter(x => x.st === "a").length };
 }
 function weekHtml(w, k) {
-  const nm = S.me.role === "student" ? "તમારું" : first(k.name) + "નું";
+  const nm = ROLE() === "student" ? "તમારું" : first(k.name) + "નું";
   const line = w.abs ? `આ અઠવાડિયે ${w.abs} દિવસ ગેરહાજરી રહી. નિયમિતતા પર ધ્યાન આપીએ.`
     : w.miss ? `અઠવાડિયું સારું ગયું. ${w.miss} ગૃહકાર્ય બાકી રહ્યું, તે પૂરું કરાવી દઈએ.`
     : w.n ? `👏 ${nm} અઠવાડિયું ખૂબ સરસ ગયું. આવી જ મહેનત ચાલુ રાખીએ.` : "આ અઠવાડિયે વર્ગ નહોતા.";
@@ -358,7 +363,7 @@ page("prog", async v => {
   const AM = M.slice(-6);
   v.innerHTML = `${GRAD}
     ${kids.length > 1 ? `<div class="fkids">${kids.map(x => `<a class="fkid ${x.id === k.id ? "on" : ""}" href="#/prog/${encodeURIComponent(x.id)}">${ph(x)}${esc(first(x.name))}</a>`).join("")}</div>` : ""}
-    <div class="fph">${ph(k, "big")}<div><b>${esc(first(k.name))}${S.me.role === "student" ? "" : "ની"} પ્રગતિ</b><span>ધોરણ ${esc(k.std || "")} • ${esc(S.year)}</span></div></div>
+    <div class="fph">${ph(k, "big")}<div><b>${esc(first(k.name))}${ROLE() === "student" ? "" : "ની"} પ્રગતિ</b><span>ધોરણ ${esc(k.std || "")} • ${esc(S.year)}</span></div></div>
     <div class="fcard"><div class="fch"><b>📈 ટેસ્ટનાં પરિણામ</b><span>છેલ્લી ${six.length || 0} ટેસ્ટ (%)</span></div>
       ${bars ? `${bars}<div class="fleg"><span><i class="g"></i>${esc(first(k.name))}</span><span><i class="dash"></i>વર્ગની સરેરાશ</span></div><p class="ftip">${tip}</p>` : `<p class="muted">હજુ કોઈ ટેસ્ટનું પરિણામ નથી.</p>`}</div>
     <div class="fcard"><div class="fch"><b>📅 મહિના પ્રમાણે હાજરી</b><span>${esc(S.year)}</span></div>
@@ -380,11 +385,11 @@ async function feedItems() {
   notes.forEach(n => items.push({ id: "n:" + n.id, nid: n.id, at: n.at, ic: KINDS[n.k]?.[1] || "📢", bg: { rja: "g", exam: "b", fee: "r", event: "p" }[n.k] || "n", t: (n.pin ? "📌 " : "") + n.t, p: n.b, href: `#/notice/${encodeURIComponent(n.id)}`, unread: !seen.has(n.id) && n.by !== S.me.loginId, tone: n.k === "fee" ? "bad" : "" }));
   const many = kids.length > 1;
   await Promise.all(kids.map(async k => {
-    const D = await kidData(k), nm = first(k.name), sid = encodeURIComponent(k.id), who = S.me.role === "student" ? "તમે" : nm, tag = many ? ` • ${nm}` : "";
+    const D = await kidData(k), nm = first(k.name), sid = encodeURIComponent(k.id), who = ROLE() === "student" ? "તમે" : nm, tag = many ? ` • ${nm}` : "";
     const atDay = (d, h = 12) => new Date(d + `T${z2(h)}:00:00`).getTime();
-    if (D.st === "a") items.push({ id: `a:${k.id}:${D.today}`, at: now, ic: "❗", bg: "r", t: "ગેરહાજરી" + tag, p: `આજે ${who} ક્લાસમાં ગેરહાજર ${S.me.role === "student" ? "છો" : "છે"}. કારણ જણાવવા "મદદ" માંથી સંદેશ મોકલો.`, href: `#/attrep/${sid}/${D.today.slice(0, 7)}`, unread: true, tone: "bad" });
+    if (D.st === "a") items.push({ id: `a:${k.id}:${D.today}`, at: now, ic: "❗", bg: "r", t: "ગેરહાજરી" + tag, p: `આજે ${who} ક્લાસમાં ગેરહાજર ${ROLE() === "student" ? "છો" : "છે"}. કારણ જણાવવા "મદદ" માંથી સંદેશ મોકલો.`, href: `#/attrep/${sid}/${D.today.slice(0, 7)}`, unread: true, tone: "bad" });
     if (D.st === "l") items.push({ id: `l:${k.id}:${D.today}`, at: now, ic: "⏰", bg: "o", t: "મોડા આવ્યા" + tag, p: `આજે ${who} ${D.late ? D.late + " વાગ્યે" : "મોડા"} આવ્યા.`, href: `#/attrep/${sid}/${D.today.slice(0, 7)}`, unread: true, tone: "warn" });
-    if (D.st === "p") items.push({ id: `p:${k.id}:${D.today}`, at: now - 1, ic: "✅", bg: "g", t: "હાજરી" + tag, p: `આજે ${who} સમયસર ક્લાસમાં હાજર ${S.me.role === "student" ? "છો" : "છે"}.`, href: `#/attrep/${sid}/${D.today.slice(0, 7)}`, unread: false, tone: "good" });
+    if (D.st === "p") items.push({ id: `p:${k.id}:${D.today}`, at: now - 1, ic: "✅", bg: "g", t: "હાજરી" + tag, p: `આજે ${who} સમયસર ક્લાસમાં હાજર ${ROLE() === "student" ? "છો" : "છે"}.`, href: `#/attrep/${sid}/${D.today.slice(0, 7)}`, unread: false, tone: "good" });
     D.fresh.forEach(t => { const p = pct(t.m, t.max);
       items.push({ id: `r:${k.id}:${t.id}`, at: atDay(t.date, 18), ic: t.rank ? "🏆" : "📝", bg: "y", t: "નવું પરિણામ" + tag,
         p: t.m === "ab" ? `${t.sub}ની ${t.name || "ટેસ્ટ"}માં ${who} ગેરહાજર હતા.` : `${t.sub}ની ${t.name || "ટેસ્ટ"}માં ${nm}ને ${num(t.max)} માંથી ${num(t.m)} ગુણ આવ્યા છે${t.rank === 1 ? " અને વર્ગમાં પ્રથમ નંબર આવ્યો છે" : t.rank ? ` અને વર્ગમાં ${t.rank} મો ક્રમ છે` : ""}. વર્ગની સરેરાશ ${num(t.avg)} છે.`,
@@ -498,7 +503,7 @@ function shrinkSq(file, z = 240) {
     im.onerror = rej; im.src = u; });
 }
 page("me", async v => {
-  const parent = S.me.role === "parent", fi = parent ? await famInfo() : {};
+  const parent = ROLE() === "parent", fi = parent ? await famInfo() : {};
   const kids = parent ? [] : await myKids(), me = kids[0];
   const F = { nm: fi.nm || famName(), ph: fi.ph || "", job: fi.job || "", dob: fi.dob || "", mob2: fi.mob2 || "" };
   const pc = () => Math.min(100, 20 + [F.ph, F.job, F.dob, F.mob2].filter(Boolean).length * 20);
@@ -573,3 +578,9 @@ page("mytt", async v => {
       ${r.sl.map(x => `<div class="srow" style="min-height:48px"><span class="tm">${esc(x.s)}<small>${esc(x.e || "")}</small></span><span class="grow"><b>${esc(x.sub)}</b>${x.tn ? `<span class="sub" style="display:block">${esc(x.tn)}</span>` : ""}</span></div>`).join("")}</div>`).join("")
     || `<div class="empty">ટાઇમટેબલ હજુ ગોઠવાયું નથી.</div>`}`;
 });
+
+// સંચાલક: વિદ્યાર્થીને હોમ કેવું દેખાય છે (ફક્ત જોવા માટે)
+export async function famPreview(v, kid) {
+  VIEW = { kid };
+  try { await famHome(v); } finally { VIEW = null; }
+}
