@@ -9,7 +9,7 @@ import { db, collection, doc, getDoc, getDocs, query, where, writeBatch, serverT
 import { $, $$, esc, S, isAdmin, toast, fail, busy, audit, page, ic, route, fmtD, ymd, z2, waLink, modal, closeModal, buzz, chime } from "./core.js";
 import { ACADEMY } from "./config.js";
 import { isBday } from "./home.js";
-import { diaryHomeCard, teachesIn } from "./diary.js";
+import { diaryHomeCard, diaryStat, teachesIn } from "./diary.js";
 import { demoList, demoCardHtml, wireDemo } from "./crm.js";
 import { teacherHelpHtml, dayNotes, DN } from "./help.js";
 import { autoAttendance, homeNoticeHtml, wirePushAsk } from "./notify.js";
@@ -89,6 +89,50 @@ export async function attHome(v) {
   const noticeHtml = ME.role === "teacher" ? (await Promise.all([homeNoticeHtml().catch(() => ""), teacherHelpHtml().catch(() => "")])).join("") : "";
   if (S.me?.loginId !== ME.loginId || !v.isConnected) return; // વચ્ચે બહાર નીકળ્યા/પાનું બદલાયું
   const d0 = new Date(date + "T00:00:00");
+  if (ME.role === "teacher") {
+    const [K, DS] = await Promise.all([import("./family.js").then(m => m.staffKit(String(PROF?.name || "").split(" ")[0])).catch(() => null), diaryStat(mine, date).catch(() => ({ tot: 0, done: 0, by: {} }))]);
+    if (S.me?.loginId !== ME.loginId || !v.isConnected) return;
+    const gi = K?.gi || (k => ic(k === "chk" ? "check" : "calendar", 28));
+    const ids = new Set(mine.map(b => b.id)), bd = roster.filter(r => isBday(r.d) && ids.has(r.b));
+    const now = new Date(), hm = z2(now.getHours()) + ":" + z2(now.getMinutes()), back = z2(Math.max(0, now.getHours() - 1)) + ":" + z2(now.getMinutes());
+    const todo = rows.filter(r => !r.sm && ids.has(r.b.id)).sort((x, y) => String(x.b.start || "99").localeCompare(String(y.b.start || "99")));
+    const nx = isToday ? (todo.find(r => String(r.b.start || "99") >= back) || todo[0]) : todo[0];
+    const myTaken = rows.filter(r => ids.has(r.b.id) && r.sm).length;
+    const dLeft = DS.tot - DS.done;
+    const tiles = [["att", "હાજરી રિપોર્ટ", `#/battrep/${encodeURIComponent(mine[0]?.id || "")}/${ym}`, ""], ["diary", "ડાયરી", "#/diary", dLeft > 0 ? dLeft : ""], ["chk", "ગૃહકાર્ય ચકાસો", "#/hwchk", ""], ["test", "ટેસ્ટ અને ગુણ", "#/tests", ""],
+      ["res", "પરિણામ", "#/result", ""], ["cake", "જન્મદિવસ", "#/bday", bd.length || ""], ["bell", "નોટિસ", "#/notices", ""], ["tt", "સમયપત્રક", "#/tt", ""]];
+    v.innerHTML = `${K?.GRAD || ""}<div class="tch stack">
+      ${K?.greet || `<div class="card hello"><h1>નમસ્તે, ${esc(String(PROF?.name || "").split(" ")[0])} 🙏</h1></div>`}
+      ${noticeHtml}
+      <div class="fhero thero">
+        ${nx ? `<small class="tnx">⏰ ${isToday ? "હવે પછીનો વર્ગ" : "હાજરી બાકી"}${nx.b.start ? " • " + esc(nx.b.start) : ""}</small><h2 class="tnm">${esc(nx.b.name)}</h2><div class="tsub">${nx.ids.length} વિદ્યાર્થી</div>
+          <div class="tbtns"><a class="tgold" href="#/take/${encodeURIComponent(nx.b.id)}/${date}">✓ હાજરી લો</a><a class="tghost" href="#/diary/${encodeURIComponent(nx.b.id)}/${date}">📒 ડાયરી લખો</a></div>`
+        : `<small class="tnx">${isToday ? "આજે" : fmtD(date)}</small><h2 class="tnm">${mine.length ? "બધી હાજરી લેવાઈ ગઈ ✓" : "હજુ કોઈ બેચ સોંપાઈ નથી"}</h2><div class="tsub">${mine.length ? "શાબાશ! 👏" : "સંચાલકને કહો"}</div>
+          ${dLeft > 0 ? `<div class="tbtns"><a class="tgold" href="#/diary">📒 ડાયરી લખો (${dLeft} બાકી)</a></div>` : ""}`}
+        <div class="tstat"><div><b>${myTaken}/${mine.length}</b>હાજરી લીધી</div><div><b>${DS.done}/${DS.tot}</b>ડાયરી લખી</div><div><b>${tp ? Math.round((tot.p + tot.l) * 100 / tp) + "%" : "—"}</b>${isToday ? "આજે" : ""} હાજર</div></div>
+      </div>
+      <h2 class="th2">${isToday ? "આજના વર્ગ" : "વર્ગ: " + fmtD(date)}</h2>
+      <div class="tlist">${rows.map(({ b, ids: sids, sm }) => `<a class="trow" href="#/take/${encodeURIComponent(b.id)}/${date}">
+        <span class="tm">${esc(b.start || "—")}</span>
+        <span class="grow"><b>${esc(b.name)}</b><span class="sub">${sm?.hol ? "વર્ગ નહીં (રજા)" : sm ? `${sm.p + sm.l}/${sids.length} હાજર${sm.l ? ` • ${sm.l} મોડા` : ""}${sm.a ? ` • ${sm.a} ગેર.` : ""}` : `${sids.length} વિદ્યાર્થી${!ids.has(b.id) && b.teacherName ? " • " + esc(b.teacherName) : ""}`}${DS.by[b.id] ? ` • ડાયરી ${DS.by[b.id].d}/${DS.by[b.id].n}` : ""}</span></span>
+        ${sm ? `<span class="tok">✓</span>` : `<span class="tgo">હાજરી લો</span>`}</a>`).join("") || `<div class="empty">તમને હજુ કોઈ બેચ સોંપાઈ નથી. સંચાલકને કહો.</div>`}</div>
+      ${dLeft > 0 ? diaryCard : ""}
+      ${bd.length ? `<a class="bday" href="#/bday"><span style="font-size:28px">🎂</span><span class="grow"><b>આજે ${bd.length} વિદ્યાર્થીનો જન્મદિવસ</b><span class="sub" style="display:block">${bd.slice(0, 3).map(r => esc(r.n)).join(" • ")}</span></span></a>` : ""}
+      <h2 class="th2">શું કરવું છે?</h2>
+      <nav class="ftiles">${tiles.map(([k, l, h, b]) => `<a class="ft" href="${h}">${b ? `<span class="fbd">${b}</span>` : ""}<i>${gi(k)}</i>${l}</a>`).join("")}</nav>
+      <div class="row-between" style="gap:8px">
+        <label class="field" style="flex:1;margin:0"><span class="lbl">બીજી તારીખની હાજરી</span><input type="date" id="adate" value="${date}" max="${ymd()}"></label>
+        ${isToday ? "" : `<button type="button" class="btn line" id="atoday" style="align-self:flex-end">આજે</button>`}
+      </div>
+      <button type="button" class="link-btn" id="aall">${showAll ? "ફક્ત મારી બેચ બતાવો" : "બીજા શિક્ષકની બેચ (તેઓ ન હોય ત્યારે)"}</button>
+      <div class="note info">${ic("info", 20)}<div>નેટ ન હોય તો પણ હાજરી લઈ શકાય. ફોનમાં સચવાશે અને નેટ આવે એટલે આપમેળે મોકલાઈ જશે.</div></div>
+    </div>`;
+    wirePushAsk(v);
+    $("#adate").onchange = e => { if (e.target.value) { sessionStorage.setItem("gv_attdate", e.target.value); route(); } };
+    $("#atoday", v)?.addEventListener("click", () => { sessionStorage.removeItem("gv_attdate"); route(); });
+    $("#aall", v)?.addEventListener("click", () => { sessionStorage.setItem("gv_attall", showAll ? "0" : "1"); route(); });
+    return;
+  }
   v.innerHTML = `
     ${ME.role === "teacher" ? `<div class="card hello"><h1>નમસ્તે, ${esc(String(PROF?.name || "").split(" ")[0])} 🙏</h1>
       <p>${["રવિવાર", "સોમવાર", "મંગળવાર", "બુધવાર", "ગુરુવાર", "શુક્રવાર", "શનિવાર"][d0.getDay()]}, ${d0.getDate()} ${MONTHS_FULL[d0.getMonth()]} • ${list.length} બેચ</p></div>`

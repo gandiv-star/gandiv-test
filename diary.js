@@ -367,6 +367,15 @@ page("hwchk", async v => {
 });
 
 // ================= શિક્ષક/સંચાલકના "આજે" માં ડાયરીનું કાર્ડ =================
+// શિક્ષકના હોમ માટે: ડાયરી કેટલી લખાઈ (કુલ તાસ / લખાયેલા)
+export async function diaryStat(batches, date = ymd()) {
+  const me = S.me.loginId, ym = date.slice(0, 7), dd = date.slice(8, 10);
+  const rows = batches.map(b => { let sl = slotsFor(b, date); if (!sl.length && b.teacherId) sl = [{ s: b.start, t: b.teacherId }]; return { b, sl: sl.filter(x => x.t === me) }; }).filter(r => r.sl.length);
+  const docs = await Promise.all(rows.map(r => getDiary(r.b.id, ym)));
+  let tot = 0, done = 0; const by = {};
+  rows.forEach((r, i) => { const day = docs[i]?.days?.[dd] || {}, d = r.sl.filter(x => day[keyOf(x.s)]?.at).length; tot += r.sl.length; done += d; by[r.b.id] = { n: r.sl.length, d }; });
+  return { tot, done, by };
+}
 export async function diaryHomeCard(batches, date = ymd()) {
   const me = S.me.loginId, teacher = S.me.role === "teacher", ym = date.slice(0, 7), dd = date.slice(8, 10);
   const rows = batches.map(b => {
