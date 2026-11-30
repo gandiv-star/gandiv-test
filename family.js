@@ -88,7 +88,7 @@ function sqRun() {
 }
 // એપ ખોલે ત્યારે દર વખતે: પહેલાં મધુર સ્વર, પછી બોલીને સ્વાગત
 export function famWelcome() {
-  try { if (sessionStorage.getItem("gv_fw")) return; sessionStorage.setItem("gv_fw", "1"); } catch {}
+  try { const k = "gv_fw_" + (S.me?.loginId || ""); if (sessionStorage.getItem(k)) return; sessionStorage.setItem(k, "1"); } catch {}
   const nm = famName();
   if (!soundOn()) return buzz([20, 60, 20]);
   SQ.unshift({ text: `${nm ? nm + ", " : ""}ગાંડિવ એકેડેમીમાં આપનું સ્વાગત છે`, pre: () => { buzz([20, 60, 20]); welcomeTune(); } }); sqRun();

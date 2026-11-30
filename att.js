@@ -99,8 +99,11 @@ export async function attHome(v) {
     const nx = isToday ? (todo.find(r => String(r.b.start || "99") >= back) || todo[0]) : todo[0];
     const myTaken = rows.filter(r => ids.has(r.b.id) && r.sm).length;
     const dLeft = DS.tot - DS.done;
-    const tiles = [["att", "હાજરી રિપોર્ટ", `#/battrep/${encodeURIComponent(mine[0]?.id || "")}/${ym}`, ""], ["diary", "ડાયરી", "#/diary", dLeft > 0 ? dLeft : ""], ["chk", "ગૃહકાર્ય ચકાસો", "#/hwchk", ""], ["test", "ટેસ્ટ અને ગુણ", "#/tests", ""],
-      ["res", "પરિણામ", "#/result", ""], ["cake", "જન્મદિવસ", "#/bday", bd.length || ""], ["bell", "નોટિસ", "#/notices", ""], ["tt", "સમયપત્રક", "#/tt", ""]];
+    const fb = (nx || rows.find(r => ids.has(r.b.id)) || {}).b || mine[0], fid = fb ? encodeURIComponent(fb.id) : "";
+    const dLeftB = mine.find(b => DS.by[b.id] && DS.by[b.id].d < DS.by[b.id].n) || fb;
+    const yd = (() => { const x = new Date(date + "T00:00:00"); x.setDate(x.getDate() - 1); if (x.getDay() === 0) x.setDate(x.getDate() - 1); return ymd(x); })();
+    const tiles = (fb ? [["att", "હાજરી રિપોર્ટ", `#/battrep/${fid}/${ym}`, ""], ["diary", "ડાયરી", `#/diary/${encodeURIComponent(dLeftB.id)}/${date}`, dLeft > 0 ? dLeft : ""], ["chk", "ગૃહકાર્ય ચકાસો", `#/diary/${fid}/${yd}`, ""], ["test", "ટેસ્ટ અને ગુણ", "#/tests", ""]] : [["test", "ટેસ્ટ અને ગુણ", "#/tests", ""]])
+      .concat([["res", "વિદ્યાર્થી શોધો", "#/search", ""], ["cake", "જન્મદિવસ", "#/bday", bd.length || ""], ["bell", "નોટિસ", "#/notices", ""]], fb ? [["tt", "સમયપત્રક", `#/tt/${fid}`, ""]] : []);
     v.innerHTML = `${K?.GRAD || ""}<div class="tch stack">
       ${K?.greet || `<div class="card hello"><h1>નમસ્તે, ${esc(String(PROF?.name || "").split(" ")[0])} 🙏</h1></div>`}
       ${noticeHtml}
