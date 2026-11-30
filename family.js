@@ -16,6 +16,7 @@ import { posterModal, TDESIGNS, topperPoster as drawTopper } from "./toppers.js"
 import { QUOTES, festFor, ART, DARK_TH } from "./fest.js";
 
 const FAM = () => ["student", "parent"].includes(S.me?.role);
+const TCH = () => S.me?.role === "teacher";
 // સંચાલક "વિદ્યાર્થી તરીકે જુઓ": VIEW = { kid } (ફક્ત જોવા માટે, કંઈ સચવાય નહીં)
 let VIEW = null;
 const ROLE = () => (VIEW ? "student" : S.me?.role);
@@ -56,6 +57,7 @@ const partyTune = () => { if (soundOn()) [784, 988, 1175, 1568].forEach((f, i) =
 export function famName() {
   if (VIEW) return first(VIEW.kid.name);
   if (ROLE() === "student") return first(S.profile?.name);
+  if (ROLE() === "teacher") { const n = String(S.profile?.name || "").trim().split(/\s+/)[0] || ""; return !n || /(ભાઈ|ભાઇ|બેન|બહેન|જી|સર)$/.test(n) ? n : n + (S.profile?.gender === "f" ? "બેન" : S.profile?.gender === "m" ? "ભાઈ" : ""); }
   const fi = LS.get("gv_fi_" + S.me?.loginId) || {};
   if (fi.nm) return fi.nm;
   const p = String((S.profile?.childNames || [])[0] || "").trim().split(/\s+/), f = p[2] || "";
@@ -98,10 +100,10 @@ export function applyNight() {
   document.documentElement.classList.toggle("fnight", FAM() && (v === "on" || (v === "auto" && (h >= 21 || h < 5))));
 }
 setInterval(applyNight, 10 * 60 * 1000);
-window.addEventListener("gv:shell", () => { if (FAM()) { applyNight(); famWelcome(); } else document.documentElement.classList.remove("fnight"); });
+window.addEventListener("gv:shell", () => { if (FAM()) { applyNight(); famWelcome(); } else { document.documentElement.classList.remove("fnight"); if (TCH()) famWelcome(); } });
 // દરેક આઇકન/ટેબ: પરપોટો
 document.addEventListener("click", e => {
-  if (FAM() && e.target.closest(".ft, .fkid, .bottom a, .fchip, .fbadge, .fh-today, .fset button")) bubble();
+  if ((FAM() || TCH()) && e.target.closest(".ft, .fkid, .bottom a, .fchip, .fbadge, .fh-today, .fset button, .tbtns a, .trow, .tch .srow, .tch .bday, .tch .link-btn")) bubble();
 }, { capture: true, passive: true });
 
 // ================= રંગીન કાગળની વર્ષા =================

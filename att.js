@@ -128,6 +128,7 @@ export async function attHome(v) {
       <div class="note info">${ic("info", 20)}<div>નેટ ન હોય તો પણ હાજરી લઈ શકાય. ફોનમાં સચવાશે અને નેટ આવે એટલે આપમેળે મોકલાઈ જશે.</div></div>
     </div>`;
     wirePushAsk(v);
+    if (isToday && mine.length && !todo.length) { const k = "gv_alldone_" + ME.loginId; try { if (localStorage.getItem(k) !== date) { localStorage.setItem(k, date); import("./family.js").then(m => { m.good(); m.confetti(); }); } } catch {} }
     $("#adate").onchange = e => { if (e.target.value) { sessionStorage.setItem("gv_attdate", e.target.value); route(); } };
     $("#atoday", v)?.addEventListener("click", () => { sessionStorage.removeItem("gv_attdate"); route(); });
     $("#aall", v)?.addEventListener("click", () => { sessionStorage.setItem("gv_attall", showAll ? "0" : "1"); route(); });

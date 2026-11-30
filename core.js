@@ -219,7 +219,7 @@ export function say(text, fallback = [660, 880, 1320]) {
 }
 // દિવસમાં એક જ વાર સ્વાગત
 export function welcomeOnce() {
-  if (!S.me || ["student", "parent"].includes(S.me.role)) return;   // વાલી/વિદ્યાર્થી: family.js (દર વખતે)
+  if (!S.me || ["student", "parent", "teacher"].includes(S.me.role)) return;   // વાલી/વિદ્યાર્થી/શિક્ષક: family.js (દર વખતે, મધુર સ્વર + બોલીને)
   const k = "gv_welcome_" + S.me.loginId, today = ymd();
   try { if (localStorage.getItem(k) === today) return; localStorage.setItem(k, today); } catch {}
   // વિદ્યાર્થી: "અટક નામ પિતા" માંથી નામ; સ્ટાફ: પહેલો શબ્દ; વાલી/Master: નામ વગર
