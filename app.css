@@ -700,3 +700,29 @@ html.fnight .fme .pbar { background: #1A2350; } html.fnight .mepic .cam { border
 .stu-theme .fatt .col { background: linear-gradient(90deg,#0E7C8C,#1FA2B5 55%,#0B5563); box-shadow: inset 0 2px 0 rgba(255,255,255,.25), 0 6px 10px -6px rgba(11,85,99,.7); }
 .stu-theme .fchart .bv { fill: #0B5563; }
 .stu-theme .fkid.on { color: #0B5563; }
+
+/* શિક્ષક: જાંબલી + સોનેરી (વાલી/વિદ્યાર્થી જેવી 3D ડિઝાઇન) */
+.tch { --navy: #3B0764; }
+.tch .fhero.thero { background: radial-gradient(circle at 90% -10%,rgba(245,197,66,.45) 0,transparent 45%),radial-gradient(circle at 0% 110%,rgba(139,92,246,.45) 0,transparent 50%),linear-gradient(145deg,#6D28D9,#2E1065 70%); box-shadow: 0 18px 34px -14px rgba(46,16,101,.7); }
+.thero .tnx { position: relative; z-index: 1; font-size: 12.5px; font-weight: 700; color: #FDE68A; }
+.thero .tnm { position: relative; z-index: 1; font-family: "Baloo Bhai 2", var(--font); font-size: 26px; line-height: 1.15; margin: 2px 0; color: #fff; }
+.thero .tsub { position: relative; z-index: 1; font-size: 13px; color: #E9D5FF; }
+.tbtns { position: relative; z-index: 1; display: flex; gap: 8px; margin-top: 12px; }
+.tbtns a { flex: 1; text-align: center; border-radius: 16px; padding: 11px 6px; font-weight: 800; font-size: 15px; text-decoration: none; min-height: 46px; display: grid; place-items: center; }
+.tgold { background: linear-gradient(180deg,#FBD771,#E9B52E); color: #2E1065; box-shadow: 0 5px 0 #B47A12; }
+.tgold:active { transform: translateY(3px); box-shadow: 0 2px 0 #B47A12; }
+.tghost { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); color: #fff; }
+.tstat { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-top: 12px; }
+.tstat div { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 8px 4px; text-align: center; font-size: 11.5px; font-weight: 700; color: #E9D5FF; }
+.tstat b { display: block; font-family: "Baloo Bhai 2", var(--font); font-size: 22px; color: #fff; line-height: 1.15; }
+.th2 { font-family: "Baloo Bhai 2", var(--font); font-size: 19px; color: #2E1065; margin: 4px 4px -4px; }
+.tlist { background: #fff; border-radius: 22px; padding: 2px 14px; box-shadow: 0 1px 0 #E8EBF2, 0 12px 26px -18px rgba(15,23,42,.35); }
+.trow { display: flex; align-items: center; gap: 12px; padding: 12px 0; color: var(--text); text-decoration: none; min-height: 60px; }
+.trow + .trow { border-top: 1px solid #F1F5F9; }
+.trow .tm { min-width: 48px; font-family: "Baloo Bhai 2", var(--font); font-weight: 800; font-size: 15px; color: #6D28D9; }
+.trow b { display: block; font-size: 15px; } .trow .sub { display: block; font-size: 12.5px; color: var(--muted); }
+.tok { width: 32px; height: 32px; flex: none; border-radius: 50%; background: linear-gradient(160deg,#22C55E,#15803D); color: #fff; display: grid; place-items: center; font-weight: 800; }
+.tgo { flex: none; background: linear-gradient(180deg,#8B5CF6,#6D28D9); color: #fff; font-weight: 800; font-size: 13px; border-radius: 12px; padding: 8px 12px; box-shadow: 0 3px 0 #2E1065; }
+.tch .ft i { background: linear-gradient(160deg,#8B5CF6,#6D28D9 45%,#2E1065); box-shadow: 0 10px 16px -8px #2E1065, inset 0 2px 0 rgba(255,255,255,.25), inset 0 -4px 0 rgba(0,0,0,.25); }
+.tch .fh-greet { margin: 0; }
+html.fnight .tlist { background: #111938; } html.fnight .th2 { color: #E9D5FF; }

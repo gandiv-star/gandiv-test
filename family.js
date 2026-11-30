@@ -193,6 +193,11 @@ const SVGI = {
   tt: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   prog: '<path d="M4 19h16M5 15l4-4 3 3 6-7"/><path d="M15 7h3v3"/>',
   help: '<path d="M4 18V7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8z"/><path d="M8 9h8M8 12h5"/>',
+  diary: '<path d="M6 4h11a2 2 0 0 1 2 2v14H8a2 2 0 0 1-2-2z"/><path d="M6 18a2 2 0 0 1 2-2h11M10 9l2 2 3-3"/>',
+  chk: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12l2 2 4-4"/>',
+  test: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="M9 14l2 2 4-4"/>',
+  cake: '<path d="M3 20h18v-8a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3z"/><path d="M3 15c3 1.5 6 1.5 9 0s6-1.5 9 0M12 4v5"/>',
+  bell: '<path d="M10 5a2 2 0 1 1 4 0 7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1"/>',
   ref: '<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M12 9v11M4 13h16M12 9c-2-4-6-4-6-1.5S9 9 12 9c3 0 6-.5 6-1.5S14 5 12 9"/>'
 };
 const gi = (n, s = 30) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="url(#fgold)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SVGI[n]}</svg>`;
@@ -210,6 +215,8 @@ const grow = root => requestAnimationFrame(() => requestAnimationFrame(() => {
 }));
 const ph = (k, cls = "") => k.photo ? `<img class="${cls}" src="${k.photo}" alt="${esc(k.name)} નો ફોટો">` : `<span class="${cls} fav">${esc(String(first(k.name) || "?")[0])}</span>`;
 
+// શિક્ષકના હોમ માટે: શુભેચ્છા + સોનેરી આઇકન
+export async function staffKit(name) { const set = await settings(); return { greet: greetHtml({ name, shift: set.fshift || {} }).html, gi, GRAD }; }
 // ઉપરનો શુભેચ્છા ભાગ (સમય / તહેવાર / જન્મદિવસ)
 function greetHtml({ name, kid, rel, shift, fi }) {
   const today = ymd(), d = new Date();
