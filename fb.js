@@ -7,7 +7,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, onSnapshot,
+  collection, doc, getDoc as _getDoc, getDocs as _getDocs, getDocFromCache, getDocsFromCache, setDoc, addDoc, updateDoc, onSnapshot,
   query, where, runTransaction, serverTimestamp, writeBatch, arrayUnion, increment, deleteDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -25,6 +25,26 @@ export const db = initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
 });
 
+// નેટ વગર: સર્વરની રાહ ન જુઓ, ફોનમાં સચવાયેલો ડેટા તરત વાપરો
+// નેટ ધીમું હોય: 7 સેકન્ડ પછી ફોનનો ડેટા
+const offline = () => typeof navigator !== "undefined" && navigator.onLine === false;
+const noDoc = ref => ({ id: ref.id, ref, exists: () => false, data: () => undefined, get: () => undefined, metadata: { fromCache: true } });
+const cacheDoc = ref => getDocFromCache(ref).catch(() => noDoc(ref));
+const late = (p, alt, ms = 7000) => new Promise((res, rej) => {
+  let done = false;
+  const t = setTimeout(() => { if (!done) { done = true; alt().then(res, rej); } }, ms);
+  p.then(v => { if (!done) { done = true; clearTimeout(t); res(v); } },
+    e => { if (!done) { done = true; clearTimeout(t); if (/offline|unavailable/i.test(e?.code || e?.message || "")) alt().then(res, rej); else rej(e); } });
+});
+export function getDoc(ref) {
+  if (offline()) return cacheDoc(ref);
+  return late(_getDoc(ref), () => cacheDoc(ref));
+}
+export function getDocs(q) {
+  if (offline()) return getDocsFromCache(q);
+  return late(_getDocs(q), () => getDocsFromCache(q));
+}
+
 // બીજાનું ખાતું બનાવતી વખતે પોતાનું લોગિન ન બદલાય તે માટે અલગ app
 let _sec = null;
 export function secondaryAuth() {
@@ -35,6 +55,6 @@ export function secondaryAuth() {
 export {
   signInWithEmailAndPassword, signOut, onAuthStateChanged, createUserWithEmailAndPassword,
   updatePassword, sendPasswordResetEmail,
-  collection, doc, getDoc, getDocs, setDoc, addDoc, updateDoc, onSnapshot,
+  collection, doc, setDoc, addDoc, updateDoc, onSnapshot,
   query, where, runTransaction, serverTimestamp, writeBatch, arrayUnion, increment, deleteDoc
 };
