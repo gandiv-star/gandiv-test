@@ -282,13 +282,13 @@ export const page = (name, fn) => (pages[name] = fn);
 
 export function renderShell() {
   const r = S.me.role, meta = ROLES[r] || ROLES.receptionist, fam = ["student", "parent"].includes(r);
-  document.documentElement.style.setProperty("--role", fam ? "#14225A" : meta.color);
+  document.documentElement.style.setProperty("--role", r === "student" ? "#0E7C8C" : fam ? "#14225A" : meta.color);
   const nav = navFor(r);
   const brSel = S.branches.length > 1
     ? `<label class="sr" for="brsel">શાખા</label><select id="brsel" class="br-sel">${S.branches.map(b => `<option value="${b.id}" ${b.id === S.branchId ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select>`
     : S.branches[0] ? `<span class="br-name">${esc(S.branches[0].name)}</span>` : "";
   $("#app").innerHTML = `
-  <div class="shell ${fam ? "fam" : ""}">
+  <div class="shell ${fam ? "fam" : ""} ${r === "student" ? "stu-theme" : ""}">
     <aside class="side">
       <div class="side-brand"><img src="logo.png" alt="ગાંડિવ એકેડેમીનો લોગો"><span>${esc(ACADEMY.name)}</span></div>
       <nav class="side-nav">${nav.map(([k, l, i]) => `<a href="#/${k}" data-nav="${k}">${ic(i, 20)}<span>${l}</span></a>`).join("")}

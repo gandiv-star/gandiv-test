@@ -725,7 +725,7 @@ page("viewas", async v => {
     <div class="viewas" role="status">${ic("eye", 20)}<b>તમે ${esc(id)} ની એપ જુઓ છો (ફક્ત જોવા માટે)</b><button type="button" id="vx">બંધ કરો</button></div>
     <div class="main">
       <header class="top"><img src="logo.png" alt="ગાંડિવ એકેડેમીનો લોગો" class="top-logo"><div class="top-who"><b>${esc(s.name)}</b><span>${cls(s.std, s.batchName)} • ${esc(branchName(s.branchId))}</span></div><span class="role-chip">વિદ્યાર્થી</span></header>
-      <main class="view viewonly" inert><div id="vav" class="stack">${SKEL}</div>
+      <main class="view viewonly" inert><div id="vav" class="stack stu-theme">${SKEL}</div>
         <div class="note old">${ic("info", 20)}<div>આ સ્ક્રીનમાં કોઈ બટન કામ નહીં કરે, બદલાવ સચવાશે નહીં. વિદ્યાર્થીને શું દેખાય છે તે ચકાસવા માટે જ.</div></div></main>
     </div>`;
   (await import("./family.js")).famPreview($("#vav"), { id, ...s, photo }).catch(e => { $("#vav").innerHTML = `<div class="empty">ખૂલ્યું નહીં: ${esc(e.message || e)}</div>`; });
