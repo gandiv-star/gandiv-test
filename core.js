@@ -98,7 +98,7 @@ const NAV = {
 };
 // મેનુમાં ન દેખાય પણ ખૂલી શકે એવાં પાનાં
 const EXTRA = {
-  admin: ["admit", "student", "viewas", "old", "entry", "assign", "pay", "oldpay", "receipt", "sched", "batches", "take", "attrep", "battrep", "search", "bday", "tt", "diary", "hwchk", "mydiary", "tests", "marks", "result", "rcard", "myresults", "myrcard", "notices", "notice", "notice-new", "crm", "crm-new", "lead", "crm-rep", "refs", "nextyr", "refer", "helpdesk", "hticket", "reports", "msum"],
+  admin: ["admit", "student", "viewas", "old", "entry", "assign", "pay", "oldpay", "receipt", "sched", "batches", "take", "attrep", "battrep", "search", "bday", "tt", "diary", "hwchk", "mydiary", "tests", "marks", "result", "rcard", "myresults", "myrcard", "notices", "notice", "notice-new", "crm", "crm-new", "lead", "crm-rep", "refs", "nextyr", "refer", "helpdesk", "hticket", "reports", "msum", "plan"],
   dataEntry: ["admit", "student", "viewas", "entry", "assign", "fees", "pay", "oldpay", "receipt", "search", "crm-new", "lead", "crm-rep", "refs", "nextyr"],
   staff: ["student", "pay", "oldpay", "receipt", "take", "attrep", "battrep", "search", "bday", "diary", "hwchk", "tt", "tests", "marks", "result", "rcard", "notices", "notice", "notice-new", "crm-new", "lead", "crm-rep", "refs", "nextyr"],
   teacher: ["att", "take", "attrep", "battrep", "student", "search", "bday", "diary", "hwchk", "tt", "tests", "marks", "result", "rcard", "notices", "notice", "notice-new", "crm-new", "lead", "crm-rep", "refs", "nextyr", "hticket"],
@@ -219,7 +219,7 @@ export function say(text, fallback = [660, 880, 1320]) {
 }
 // દિવસમાં એક જ વાર સ્વાગત
 export function welcomeOnce() {
-  if (!S.me || ["student", "parent", "teacher"].includes(S.me.role)) return;   // વાલી/વિદ્યાર્થી/શિક્ષક: family.js (દર વખતે, મધુર સ્વર + બોલીને)
+  if (!S.me || ["student", "parent", "teacher", "master", "branchAdmin"].includes(S.me.role)) return;   // વાલી/વિદ્યાર્થી/શિક્ષક: family.js (દર વખતે, મધુર સ્વર + બોલીને)
   const k = "gv_welcome_" + S.me.loginId, today = ymd();
   try { if (localStorage.getItem(k) === today) return; localStorage.setItem(k, today); } catch {}
   // વિદ્યાર્થી: "અટક નામ પિતા" માંથી નામ; સ્ટાફ: પહેલો શબ્દ; વાલી/Master: નામ વગર
@@ -283,12 +283,12 @@ export const page = (name, fn) => (pages[name] = fn);
 export function renderShell() {
   const r = S.me.role, meta = ROLES[r] || ROLES.receptionist, fam = ["student", "parent"].includes(r);
   document.documentElement.style.setProperty("--role", r === "student" ? "#0E7C8C" : fam ? "#14225A" : meta.color);
-  const nav = navFor(r);
+  const nav = navFor(r), ADM = ["master", "branchAdmin"].includes(r);
   const brSel = S.branches.length > 1
     ? `<label class="sr" for="brsel">શાખા</label><select id="brsel" class="br-sel">${S.branches.map(b => `<option value="${b.id}" ${b.id === S.branchId ? "selected" : ""}>${esc(b.name)}</option>`).join("")}</select>`
     : S.branches[0] ? `<span class="br-name">${esc(S.branches[0].name)}</span>` : "";
   $("#app").innerHTML = `
-  <div class="shell ${fam ? "fam" : ""} ${r === "student" ? "stu-theme" : ""}">
+  <div class="shell ${fam ? "fam" : ""} ${r === "student" ? "stu-theme" : ""} ${ADM ? "adm-shell" : ""}">
     <aside class="side">
       <div class="side-brand"><img src="logo.png" alt="ગાંડિવ એકેડેમીનો લોગો"><span>${esc(ACADEMY.name)}</span></div>
       <nav class="side-nav">${nav.map(([k, l, i]) => `<a href="#/${k}" data-nav="${k}">${ic(i, 20)}<span>${l}</span></a>`).join("")}
@@ -307,7 +307,9 @@ export function renderShell() {
       </header>
       <main id="view" class="view"></main>
     </div>
-    <nav class="bottom">${nav.map(([k, l, i]) => `<a href="#/${k}" data-nav="${k}">${ic(i)}<span>${l}</span>${fam && k === "notices" ? '<span class="bdg" hidden></span>' : ""}</a>`).join("")}</nav>
+    <nav class="bottom">${nav.map(([k, l, i]) => ADM && k === "att" ? `<button type="button" class="afab" id="afab" aria-label="ઝડપી કામ" aria-expanded="false"><b>+</b></button>`
+      : `<a href="#/${k}" data-nav="${k}">${ic(i)}<span>${l}</span>${fam && k === "notices" ? '<span class="bdg" hidden></span>' : ""}</a>`).join("")}</nav>
+    ${ADM ? `<div class="amenu" id="amenu" hidden><a href="#/admit">🎓<span>નવો પ્રવેશ</span></a><a href="#/pay">₹<span>ફી લો</span></a><a href="#/att">✓<span>હાજરી</span></a><a href="#/plan">🗓<span>સમયપત્રક</span></a><a href="#/notice-new">📣<span>નોટિસ</span></a></div>` : ""}
   </div>`;
   const out = async () => { if (confirm("બહાર નીકળવું છે?")) { clearSnap(); await signOut(auth); location.hash = ""; } };
   $("#sideOut").onclick = out; if ($("#topOut")) $("#topOut").onclick = out;
@@ -319,6 +321,10 @@ export function renderShell() {
     if (on) chime([880, 1320]); else window.speechSynthesis?.cancel();
     toast(on ? "અવાજ ચાલુ." : "અવાજ બંધ. ફરી ચાલુ કરવા આ જ બટન દબાવો.");
   };
+  const fab = $("#afab"), men = $("#amenu");
+  if (fab) { const shut = () => { men.hidden = true; fab.classList.remove("on"); fab.setAttribute("aria-expanded", "false"); };
+    fab.onclick = e => { e.stopPropagation(); buzz(); const op = men.hidden; men.hidden = !op; fab.classList.toggle("on", op); fab.setAttribute("aria-expanded", String(op)); };
+    men.onclick = () => shut(); document.addEventListener("click", e => { if (!men.hidden && !e.target.closest("#amenu,#afab")) shut(); }); }
   const sel = $("#brsel");
   if (sel) sel.onchange = () => { S.branchId = sel.value; localStorage.setItem("gv_branch", S.branchId); route(); };
   window.onhashchange = route;

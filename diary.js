@@ -38,7 +38,7 @@ const rosterRef = () => doc(db, "rosters", `${S.branchId}_${S.year}`);
 const dow = date => new Date(date + "T00:00:00").getDay();
 const addDays = (date, n) => { const d = new Date(date + "T00:00:00"); d.setDate(d.getDate() + n); return ymd(d); };
 const shiftYm = (ym, k) => { const [y, m] = ym.split("-").map(Number); const d = new Date(y, m - 1 + k, 1); return `${d.getFullYear()}-${z2(d.getMonth() + 1)}`; };
-const keyOf = s => (String(s || "").replace(":", "") || "0000").padStart(4, "0");
+export const keyOf = s => (String(s || "").replace(":", "") || "0000").padStart(4, "0");
 const hm = k => `${k.slice(0, 2)}:${k.slice(2)}`;
 const nowHM = () => { const d = new Date(); return `${z2(d.getHours())}:${z2(d.getMinutes())}`; };
 const plusMin = (t, n) => { const [h, m] = String(t || "07:00").split(":").map(Number), x = (h * 60 + m + n) % 1440; return `${z2(Math.floor(x / 60))}:${z2(x % 60)}`; };
@@ -46,7 +46,19 @@ const first = n => String(n || "").split(" ")[0];
 
 export async function getDiary(bid, ym) { try { const s = await getDoc(dRef(bid, ym)); return s.exists() ? s.data() : null; } catch { return null; } }
 // એક દિવસના તાસ (ટાઇમટેબલ પ્રમાણે, સમયના ક્રમે)
-export const slotsFor = (b, date) => [...(b?.tt?.[dow(date)] || [])].sort((x, y) => String(x.s).localeCompare(String(y.s)));
+// સંચાલકે એ દિવસનું સમયપત્રક શિક્ષકોને મોકલ્યું હોય (dayplan, pub.t) તો એ જ ચાલે; નહીં તો અઠવાડિયાનું ટાઇમટેબલ
+const PLANS = {};
+export const dropPlan = date => { delete PLANS[`${S.branchId}_${date}`]; };
+export async function loadPlan(date = ymd()) {
+  const k = `${S.branchId}_${date}`;
+  if (!(k in PLANS)) { try { const s = await getDoc(doc(db, "dayplan", k)); const p = s.exists() ? s.data() : null; PLANS[k] = p && p.pub?.t ? p : null; } catch { PLANS[k] = null; } }
+  return PLANS[k];
+}
+export const slotsFor = (b, date) => {
+  const p = PLANS[`${S.branchId}_${date}`];
+  if (p) return p.hol ? [] : (p.slots || []).filter(x => x.b === b?.id).map(x => ({ s: x.s, e: x.e, sub: x.sub, t: x.t, tn: x.tn, r: x.r })).sort((x, y) => String(x.s).localeCompare(String(y.s)));
+  return [...(b?.tt?.[dow(date)] || [])].sort((x, y) => String(x.s).localeCompare(String(y.s)));
+};
 // શિક્ષકના તાસ છે આ બેચમાં?
 export const teachesIn = (b, id) => b.teacherId === id || Object.values(b.tt || {}).some(d => (d || []).some(s => s.t === id));
 
@@ -196,6 +208,7 @@ function prevHw(docs, sub, date) {
 page("diary", async v => {
   if (!canAtt()) { location.hash = "#/home"; return; }
   const bid = arg(2), date = arg(3) || ymd(), ym = date.slice(0, 7), dd = date.slice(8, 10), admin = isAdmin(), me = S.me.loginId;
+  await loadPlan(date);
   const [bs, D, P, N] = await Promise.all([getDoc(doc(db, "batches", bid)), getDiary(bid, ym), getDiary(bid, shiftYm(ym, -1)),
     admin ? getDoc(nRef(bid, ym)).then(s => s.exists() ? s.data() : null).catch(() => null) : null]);
   if (!bs.exists()) { v.innerHTML = `<div class="empty">બેચ મળી નહીં.</div>`; return; }
@@ -219,6 +232,7 @@ page("diary", async v => {
       <span class="grow"><span class="sub">ગયા તાસનું ગૃહકાર્ય (${fmtD(pv.date)})</span><b style="display:block">${esc(pv.e.hw)}</b></span>
       ${pv.e.chkBy ? `<span class="pill ${nChk.length ? "warn" : "ok"}">${nChk.length ? [nChk.filter(x => x === "n").length + " ✗", nChk.filter(x => x === "h").length + " ½"].filter(x => x[0] !== "0").join(" • ") : "બધાએ ✓"}</span>` : `<span class="btn line" style="min-height:38px">તપાસો</span>`}</a>` : "";
     if (!editing) return `<div class="card dslot">${head}
+      ${!e.at && e.pl ? `<p class="dtxt"><span class="sub">📘 આગલા દિવસે નોંધ્યું</span>${esc(e.pl)}</p>` : ""}
       ${e.at ? `${e.topic ? `<p class="dtxt"><span class="sub">આજે ભણાવ્યું</span>${esc(e.topic)}</p>` : ""}
         ${e.hw ? `<p class="dtxt"><span class="sub">ગૃહકાર્ય${e.due ? " • જમા: " + dueLbl(e.due, date) : ""}</span>${esc(e.hw)}</p>` : `<p class="sub">ગૃહકાર્ય નથી આપ્યું</p>`}
         ${admin && notes[s.k] ? `<p class="dtxt note-priv"><span class="sub">🔒 શિક્ષકની નોંધ</span>${esc(notes[s.k])}</p>` : ""}
@@ -231,7 +245,7 @@ page("diary", async v => {
     return `<form class="card dslot" data-form="${s.k}" novalidate>${head}
       ${!s.sub ? `<div class="field"><span class="lbl">વિષય</span><div class="chips">${subjectsFor(b).map(x => `<button type="button" class="chip" data-fsub="${esc(x)}">${esc(x)}</button>`).join("")}</div></div>` : ""}
       <div class="field"><label for="tp${s.k}">આજે શું ભણાવ્યું <span class="sub">(વિદ્યાર્થી/વાલી જુએ)</span></label>
-        <div class="micwrap"><textarea id="tp${s.k}" rows="2" placeholder="પ્રકરણ 4: દ્વિઘાત સમીકરણ — સૂત્રની રીત">${esc(e.topic || "")}</textarea><button type="button" class="icon-btn mic" data-mic="tp${s.k}" aria-label="બોલીને લખો">${ic("mic", 20)}</button></div></div>
+        <div class="micwrap"><textarea id="tp${s.k}" rows="2" placeholder="પ્રકરણ 4: દ્વિઘાત સમીકરણ — સૂત્રની રીત">${esc(e.topic || e.pl || "")}</textarea><button type="button" class="icon-btn mic" data-mic="tp${s.k}" aria-label="બોલીને લખો">${ic("mic", 20)}</button></div></div>
       <div class="field"><label for="hw${s.k}">ગૃહકાર્ય <span class="sub">(ન હોય તો ખાલી રાખો)</span></label>
         <div class="micwrap"><textarea id="hw${s.k}" rows="2" placeholder="સ્વાધ્યાય 4.3 ના દાખલા 1 થી 6">${esc(e.hw || "")}</textarea><button type="button" class="icon-btn mic" data-mic="hw${s.k}" aria-label="બોલીને લખો">${ic("mic", 20)}</button></div></div>
       <div class="field"><label for="du${s.k}">ગૃહકાર્ય જમા કરવાની તારીખ</label><input id="du${s.k}" type="date" value="${esc(due0)}" min="${date}"></div>
@@ -369,6 +383,7 @@ page("hwchk", async v => {
 // ================= શિક્ષક/સંચાલકના "આજે" માં ડાયરીનું કાર્ડ =================
 // શિક્ષકના હોમ માટે: ડાયરી કેટલી લખાઈ (કુલ તાસ / લખાયેલા)
 export async function diaryStat(batches, date = ymd()) {
+  await loadPlan(date);
   const me = S.me.loginId, ym = date.slice(0, 7), dd = date.slice(8, 10);
   const rows = batches.map(b => { let sl = slotsFor(b, date); if (!sl.length && b.teacherId) sl = [{ s: b.start, t: b.teacherId }]; return { b, sl: sl.filter(x => x.t === me) }; }).filter(r => r.sl.length);
   const docs = await Promise.all(rows.map(r => getDiary(r.b.id, ym)));
@@ -376,7 +391,17 @@ export async function diaryStat(batches, date = ymd()) {
   rows.forEach((r, i) => { const day = docs[i]?.days?.[dd] || {}, d = r.sl.filter(x => day[keyOf(x.s)]?.at).length; tot += r.sl.length; done += d; by[r.b.id] = { n: r.sl.length, d }; });
   return { tot, done, by };
 }
+// સંચાલક માટે: દરેક બેચની ડાયરી (બધા શિક્ષક)
+export async function diaryStatAll(batches, date = ymd()) {
+  await loadPlan(date);
+  const ym = date.slice(0, 7), dd = date.slice(8, 10);
+  const rows = batches.map(b => { let sl = slotsFor(b, date); if (!sl.length && b.teacherId) sl = [{ s: b.start, t: b.teacherId }]; return { b, sl }; }).filter(r => r.sl.length);
+  const docs = await Promise.all(rows.map(r => getDiary(r.b.id, ym)));
+  const by = {}; rows.forEach((r, i) => { const day = docs[i]?.days?.[dd] || {}; by[r.b.id] = { n: r.sl.length, d: r.sl.filter(x => day[keyOf(x.s)]?.at).length }; });
+  return by;
+}
 export async function diaryHomeCard(batches, date = ymd()) {
+  await loadPlan(date);
   const me = S.me.loginId, teacher = S.me.role === "teacher", ym = date.slice(0, 7), dd = date.slice(8, 10);
   const rows = batches.map(b => {
     let sl = slotsFor(b, date);
@@ -402,8 +427,8 @@ export async function diaryHomeCard(batches, date = ymd()) {
 export async function familyDiaryHtml(s, sid, shared = false) {
   if (!s?.batchId) return "";
   const today = ymd(), ym = today.slice(0, 7);
-  const [bs, D, P] = await Promise.all([getDoc(doc(db, "batches", s.batchId)).catch(() => null), getDiary(s.batchId, ym), +today.slice(8) <= 7 ? getDiary(s.batchId, shiftYm(ym, -1)) : null]);
-  const b = bs?.exists() ? bs.data() : null;
+  const [bs, D, P] = await Promise.all([getDoc(doc(db, "batches", s.batchId)).catch(() => null), getDiary(s.batchId, ym), +today.slice(8) <= 7 ? getDiary(s.batchId, shiftYm(ym, -1)) : null, loadPlan(today)]);
+  const b = bs?.exists() ? { id: s.batchId, ...bs.data() } : null;
   const all = []; [P, D].forEach(X => X && Object.entries(X.days || {}).forEach(([dd, day]) => Object.entries(day || {}).forEach(([k, e]) => e?.at && all.push({ date: `${X.ym}-${dd}`, k, ...e }))));
   all.sort((x, y) => (y.date + y.k).localeCompare(x.date + x.k));
   const from7 = addDays(today, -7);

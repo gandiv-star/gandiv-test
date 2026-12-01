@@ -90,7 +90,11 @@ export async function attHome(v) {
   if (S.me?.loginId !== ME.loginId || !v.isConnected) return; // વચ્ચે બહાર નીકળ્યા/પાનું બદલાયું
   const d0 = new Date(date + "T00:00:00");
   if (ME.role === "teacher") {
-    const [K, DS] = await Promise.all([import("./family.js").then(m => m.staffKit(String(PROF?.name || "").split(" ")[0])).catch(() => null), diaryStat(mine, date).catch(() => ({ tot: 0, done: 0, by: {} }))]);
+    const tmr = (() => { const x = new Date(ymd() + "T00:00:00"); x.setDate(x.getDate() + 1); return ymd(x); })();
+    const [K, DS, PL] = await Promise.all([import("./family.js").then(m => m.staffKit(String(PROF?.name || "").split(" ")[0])).catch(() => null), diaryStat(mine, date).catch(() => ({ tot: 0, done: 0, by: {} })),
+      import("./plan.js").then(async m => { const [a, b] = await Promise.all([m.publishedPlan(ymd(), "t"), m.publishedPlan(tmr, "t")]); return { m, a, b }; }).catch(() => null)]);
+    const myPl = p => (p?.slots || []).filter(x => x.t === ME.loginId);
+    const planHtml = PL ? (PL.a && isToday ? PL.m.planCard(PL.a, myPl(PL.a), "આજનું સમયપત્રક") : "") : "";
     if (S.me?.loginId !== ME.loginId || !v.isConnected) return;
     const gi = K?.gi || (k => ic(k === "chk" ? "check" : "calendar", 28));
     const ids = new Set(mine.map(b => b.id)), bd = roster.filter(r => isBday(r.d) && ids.has(r.b));
@@ -114,6 +118,8 @@ export async function attHome(v) {
           ${dLeft > 0 ? `<div class="tbtns"><a class="tgold" href="#/diary">📒 ડાયરી લખો (${dLeft} બાકી)</a></div>` : ""}`}
         <div class="tstat"><div><b>${myTaken}/${mine.length}</b>હાજરી લીધી</div><div><b>${DS.done}/${DS.tot}</b>ડાયરી લખી</div><div><b>${tp ? Math.round((tot.p + tot.l) * 100 / tp) + "%" : "—"}</b>${isToday ? "આજે" : ""} હાજર</div></div>
       </div>
+      ${planHtml}
+      <div id="lessonT"></div>
       <h2 class="th2">${isToday ? "આજના વર્ગ" : "વર્ગ: " + fmtD(date)}</h2>
       <div class="tlist">${rows.map(({ b, ids: sids, sm }) => `<a class="trow" href="#/take/${encodeURIComponent(b.id)}/${date}">
         <span class="tm">${esc(b.start || "—")}</span>
@@ -131,6 +137,7 @@ export async function attHome(v) {
       <div class="note info">${ic("info", 20)}<div>નેટ ન હોય તો પણ હાજરી લઈ શકાય. ફોનમાં સચવાશે અને નેટ આવે એટલે આપમેળે મોકલાઈ જશે.</div></div>
     </div>`;
     wirePushAsk(v);
+    { const h = $("#lessonT", v); if (h && PL?.m?.lessonCardT) PL.m.lessonCardT(h).catch(() => {}); }
     if (isToday && mine.length && !todo.length) { const k = "gv_alldone_" + ME.loginId; try { if (localStorage.getItem(k) !== date) { localStorage.setItem(k, date); import("./family.js").then(m => { m.good(); m.confetti(); }); } } catch {} }
     $("#adate").onchange = e => { if (e.target.value) { sessionStorage.setItem("gv_attdate", e.target.value); route(); } };
     $("#atoday", v)?.addEventListener("click", () => { sessionStorage.removeItem("gv_attdate"); route(); });

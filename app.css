@@ -726,3 +726,76 @@ html.fnight .fme .pbar { background: #1A2350; } html.fnight .mepic .cam { border
 .tch .ft i { background: linear-gradient(160deg,#8B5CF6,#6D28D9 45%,#2E1065); box-shadow: 0 10px 16px -8px #2E1065, inset 0 2px 0 rgba(255,255,255,.25), inset 0 -4px 0 rgba(0,0,0,.25); }
 .tch .fh-greet { margin: 0; }
 html.fnight .tlist { background: #111938; } html.fnight .th2 { color: #E9D5FF; }
+
+/* ===== સંચાલક / Master હોમ (નેવી + સોનેરી) ===== */
+.adm .ahero { background: radial-gradient(circle at 92% -10%,rgba(245,197,66,.42) 0,transparent 45%),radial-gradient(circle at 0% 115%,rgba(46,68,153,.6) 0,transparent 50%),linear-gradient(145deg,#1B2B6E,#0B1440 72%); box-shadow: 0 18px 34px -14px rgba(11,20,64,.75); }
+.alogo { width: 58px; height: 58px; border-radius: 18px; background: #fff; display: grid; place-items: center; flex: none; border: 2px solid #F5C542; box-shadow: 0 6px 14px rgba(0,0,0,.3); }
+.alogo img { width: 44px; height: 44px; object-fit: contain; }
+.adm .fh-kid b { font-size: 21px; }
+.awarn { position: relative; z-index: 1; margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; background: rgba(220,38,38,.22); border: 1px solid rgba(252,165,165,.55); border-radius: 14px; padding: 8px 12px; color: #FECACA; font-size: 13px; font-weight: 700; text-decoration: none; }
+.awarn b { color: #fff; }
+.alive { font-size: 12px; color: #16A34A; font-weight: 700; margin-left: 6px; } .alive i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #22C55E; margin-right: 4px; animation: alv 1.4s infinite; }
+@keyframes alv { 50% { opacity: .25; } }
+.bcards { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x mandatory; margin: 0 -4px; }
+.bcd { flex: 0 0 158px; scroll-snap-align: start; background: #fff; border-radius: 20px; padding: 12px; text-decoration: none; color: var(--text); box-shadow: 0 1px 0 #E8EBF2, 0 10px 22px -16px rgba(15,23,42,.4); display: flex; flex-direction: column; gap: 3px; border-top: 4px solid #E9B52E; }
+.bcd:active { transform: scale(.97); }
+.bct { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; color: var(--muted); }
+.fring.mini { background: none; border: 0; padding: 0; } .fring.mini svg { width: 42px; height: 42px; margin: 0; }
+.fring.mini text { fill: #14225A; }
+.fring.mini circle:first-child { stroke: #E2E8F0; }
+.bcd b { font-size: 15px; color: #14225A; line-height: 1.2; } .bcd small { font-size: 12px; color: var(--muted); }
+.bcs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.bcs i { font-style: normal; font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 99px; }
+.bcs .ok { background: #DCFCE7; color: #166534; } .bcs .no { background: #FEE2E2; color: #B91C1C; } .bcs .wt { background: #F1F5F9; color: #475569; }
+.atodo { border-radius: 20px; padding: 6px 12px; }
+.awk h2 { font-size: 15px; margin: 0; }
+/* નીચેનું મેનુ: વચ્ચે સોનેરી + */
+.adm-shell .bottom { align-items: center; }
+.afab { flex: 0 0 64px; height: 64px; margin-top: -30px; border-radius: 50%; border: 4px solid #fff; background: radial-gradient(circle at 35% 30%,#FDE68A,#E9B52E 55%,#B7791F); box-shadow: 0 10px 20px -6px rgba(183,121,31,.8); color: #14225A; display: grid; place-items: center; cursor: pointer; }
+.afab b { font-size: 34px; line-height: 1; font-weight: 800; transition: transform .25s; } .afab.on b { transform: rotate(45deg); }
+.amenu { position: fixed; z-index: 7; left: 50%; transform: translateX(-50%); bottom: calc(86px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5,62px); gap: 8px; background: #14225A; padding: 12px; border-radius: 22px; box-shadow: 0 18px 40px -10px rgba(11,20,64,.7); animation: amu .2s ease-out; }
+.amenu[hidden] { display: none; }
+@keyframes amu { from { opacity: 0; transform: translate(-50%,12px); } }
+.amenu a { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #FDE68A; text-decoration: none; font-size: 20px; font-weight: 800; }
+.amenu a span { font-size: 11px; color: #fff; font-weight: 600; text-align: center; line-height: 1.15; }
+@media (min-width: 900px) { .afab, .amenu { display: none !important; } }
+
+/* ===== સમયપત્રક (planner) ===== */
+.pldates { display: flex; gap: 8px; overflow-x: auto; padding: 2px; }
+.pldc { flex: none; min-width: 76px; border: 1px solid var(--line); background: #fff; border-radius: 16px; padding: 7px 10px; font: inherit; font-size: 13px; font-weight: 700; color: var(--muted); display: flex; flex-direction: column; align-items: center; cursor: pointer; position: relative; }
+.pldc b { color: #14225A; font-size: 14px; } .pldc.on { background: #14225A; color: #FDE68A; border-color: #14225A; } .pldc.on b { color: #fff; }
+.pldi input { position: absolute; inset: 0; opacity: 0; width: 100%; }
+.plqa { display: flex; gap: 6px; overflow-x: auto; padding: 2px; }
+.plqa button { flex: none; border: 1px dashed #94A3B8; background: #F8FAFC; border-radius: 99px; padding: 8px 12px; font: inherit; font-size: 13px; font-weight: 700; color: #334155; cursor: pointer; }
+.plqa button.on { background: #FEF3C7; border: 1px solid #E9B52E; color: #92400E; }
+.plgrid { flex: none; background: #fff; border-radius: 18px; box-shadow: 0 1px 0 #E8EBF2; overflow: auto; max-height: 62vh; }
+.plgh, .plgb { display: grid; min-width: max-content; }
+.plgh { position: sticky; top: 0; z-index: 2; background: #14225A; } .plgh span { color: #FDE68A; font-weight: 800; font-size: 13px; text-align: center; padding: 8px 4px; border-left: 1px solid rgba(255,255,255,.1); }
+.pltm div { font-size: 11px; color: var(--muted); text-align: right; padding-right: 4px; transform: translateY(-6px); }
+.plcol { position: relative; border-left: 1px solid #E2E8F0; background-image: linear-gradient(#EEF2F7 1px,transparent 1px); cursor: copy; }
+.plslot { position: absolute; left: 3px; right: 3px; border: 0; border-radius: 10px; color: #fff; font: inherit; font-size: 11px; line-height: 1.25; text-align: left; padding: 4px 6px; overflow: hidden; box-shadow: 0 4px 10px -5px rgba(0,0,0,.5); cursor: pointer; }
+.plslot b { display: block; font-size: 12.5px; }
+.plslot.bad { outline: 3px solid #DC2626; outline-offset: -1px; background-image: repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 6px,transparent 6px 12px) !important; }
+.plload { display: flex; flex-wrap: wrap; gap: 6px; } .plload span { background: #EEF2FF; color: #3730A3; border-radius: 99px; padding: 4px 10px; font-size: 12px; font-weight: 600; } .plload b { color: #14225A; }
+.plpub { background: linear-gradient(145deg,#1B2B6E,#0B1440); color: #fff; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.plck { display: flex; gap: 6px; } .plck button { flex: 1; border: 1px solid rgba(255,255,255,.3); background: transparent; color: #fff; border-radius: 12px; padding: 9px 4px; font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+.plck button.on { background: #FDE68A; color: #14225A; border-color: #FDE68A; }
+.plgo { border: 0; border-radius: 14px; padding: 13px; font: inherit; font-size: 16px; font-weight: 800; color: #14225A; background: linear-gradient(180deg,#FDE68A,#E9B52E); box-shadow: 0 6px 0 #B7791F; cursor: pointer; }
+.plgo:active { transform: translateY(4px); box-shadow: 0 2px 0 #B7791F; }
+.chip.busy { opacity: .45; text-decoration: line-through; }
+.plcard { background: #fff; border-radius: 20px; padding: 12px 14px; box-shadow: 0 1px 0 #E8EBF2, inset 4px 0 0 #E9B52E; display: flex; flex-direction: column; gap: 6px; }
+.plh { display: flex; justify-content: space-between; align-items: center; } .plh b { font-size: 15px; color: #14225A; } .plh span { font-size: 12px; color: var(--muted); }
+.plr { display: flex; gap: 10px; align-items: baseline; font-size: 13px; } .plr em { font-style: normal; font-weight: 800; color: #B7791F; min-width: 88px; font-size: 12.5px; }
+.tch .plcard { box-shadow: 0 1px 0 #E8EBF2, inset 4px 0 0 #8B5CF6; } .stu-theme .plcard { box-shadow: 0 1px 0 #E8EBF2, inset 4px 0 0 #1FA2B5; }
+html.fnight .bcd, html.fnight .plcard, html.fnight .plgrid, html.fnight .pldc { background: #1E293B; color: #E2E8F0; }
+html.fnight .bcd b, html.fnight .plh b, html.fnight .pldc b { color: #FDE68A; }
+/* કાલે શું ભણાવીશ */
+.lrow { align-items: center; } .lrow .grow { line-height: 1.35; }
+.lok { display: block; color: #166534; font-weight: 700; font-size: 12.5px; } .lno { color: #B91C1C; font-weight: 700; font-size: 12.5px; }
+.lgo { flex: none; border: 0; border-radius: 12px; padding: 8px 10px; font: inherit; font-size: 12.5px; font-weight: 800; color: #fff; background: linear-gradient(180deg,#8B5CF6,#6D28D9); box-shadow: 0 3px 0 #4C1D95; cursor: pointer; }
+.lgo:active { transform: translateY(2px); box-shadow: 0 1px 0 #4C1D95; }
+.lgo2 { flex: none; border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 6px 9px; cursor: pointer; }
+.pcnt { background: #FEF3C7; color: #92400E !important; border-radius: 99px; padding: 2px 10px; font-weight: 700; } .pcnt.ok { background: #DCFCE7; color: #166534 !important; }
+.lwa { flex: none; align-self: center; background: #DCFCE7; color: #166534; border-radius: 99px; padding: 5px 11px; font-size: 12px; font-weight: 800; text-decoration: none; }
+.plnote { display: block; font-style: normal; font-size: 10.5px; opacity: .95; margin-top: 2px; background: rgba(0,0,0,.18); border-radius: 6px; padding: 1px 4px; }
+.lrow em { min-width: 44px; }

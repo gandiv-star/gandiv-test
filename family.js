@@ -16,7 +16,7 @@ import { posterModal, TDESIGNS, topperPoster as drawTopper } from "./toppers.js"
 import { QUOTES, festFor, ART, DARK_TH } from "./fest.js";
 
 const FAM = () => ["student", "parent"].includes(S.me?.role);
-const TCH = () => S.me?.role === "teacher";
+const TCH = () => ["teacher", "master", "branchAdmin"].includes(S.me?.role);
 // સંચાલક "વિદ્યાર્થી તરીકે જુઓ": VIEW = { kid } (ફક્ત જોવા માટે, કંઈ સચવાય નહીં)
 let VIEW = null;
 const ROLE = () => (VIEW ? "student" : S.me?.role);
@@ -57,7 +57,8 @@ const partyTune = () => { if (soundOn()) [784, 988, 1175, 1568].forEach((f, i) =
 export function famName() {
   if (VIEW) return first(VIEW.kid.name);
   if (ROLE() === "student") return first(S.profile?.name);
-  if (ROLE() === "teacher") { const n = String(S.profile?.name || "").trim().split(/\s+/)[0] || ""; return !n || /(ભાઈ|ભાઇ|બેન|બહેન|જી|સર)$/.test(n) ? n : n + (S.profile?.gender === "f" ? "બેન" : S.profile?.gender === "m" ? "ભાઈ" : ""); }
+  if (ROLE() === "master") return "બાવળિયા સર";
+  if (["teacher", "branchAdmin"].includes(ROLE())) { const n = String(S.profile?.name || "").trim().split(/\s+/)[0] || ""; return !n || /(ભાઈ|ભાઇ|બેન|બહેન|જી|સર)$/.test(n) ? n : n + (S.profile?.gender === "f" ? "બેન" : S.profile?.gender === "m" ? "ભાઈ" : ""); }
   const fi = LS.get("gv_fi_" + S.me?.loginId) || {};
   if (fi.nm) return fi.nm;
   const p = String((S.profile?.childNames || [])[0] || "").trim().split(/\s+/), f = p[2] || "";
@@ -103,7 +104,7 @@ setInterval(applyNight, 10 * 60 * 1000);
 window.addEventListener("gv:shell", () => { if (FAM()) { applyNight(); famWelcome(); } else { document.documentElement.classList.remove("fnight"); if (TCH()) famWelcome(); } });
 // દરેક આઇકન/ટેબ: પરપોટો
 document.addEventListener("click", e => {
-  if ((FAM() || TCH()) && e.target.closest(".ft, .fkid, .bottom a, .fchip, .fbadge, .fh-today, .fset button, .tbtns a, .trow, .tch .srow, .tch .bday, .tch .link-btn")) bubble();
+  if ((FAM() || TCH()) && e.target.closest(".ft, .fkid, .bottom a, .fchip, .fbadge, .fh-today, .fset button, .tbtns a, .trow, .tch .srow, .tch .bday, .tch .link-btn, .bcd, .adm .todo, .adm .bday, .afab, .amenu a, .lgo, .lgo2, .lwa")) bubble();
 }, { capture: true, passive: true });
 
 // ================= રંગીન કાગળની વર્ષા =================
@@ -199,6 +200,12 @@ const SVGI = {
   chk: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 12l2 2 4-4"/>',
   test: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="M9 14l2 2 4-4"/>',
   cake: '<path d="M3 20h18v-8a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3z"/><path d="M3 15c3 1.5 6 1.5 9 0s6-1.5 9 0M12 4v5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  phone: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>',
+  wa: '<path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a5 5 0 0 0 5 5"/>',
+  rep: '<path d="M9 17V11M13 17V7M17 17v-4M4 4v16h16"/>',
+  mega: '<path d="M18 8a3 3 0 0 1 0 6M10 8v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1v-5M12 8l4.5-3.4A.9.9 0 0 1 18 5.2v12.6a.9.9 0 0 1-1.5.6L12 15H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1h8"/>',
+  grid: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16M15 4v16"/>',
   bell: '<path d="M10 5a2 2 0 1 1 4 0 7 7 0 0 1 4 6v3a4 4 0 0 0 2 3H4a4 4 0 0 0 2-3v-3a7 7 0 0 1 4-6M9 17v1a3 3 0 0 0 6 0v-1"/>',
   ref: '<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M12 9v11M4 13h16M12 9c-2-4-6-4-6-1.5S9 9 12 9c3 0 6-.5 6-1.5S14 5 12 9"/>'
 };
@@ -218,7 +225,7 @@ const grow = root => requestAnimationFrame(() => requestAnimationFrame(() => {
 const ph = (k, cls = "") => k.photo ? `<img class="${cls}" src="${k.photo}" alt="${esc(k.name)} નો ફોટો">` : `<span class="${cls} fav">${esc(String(first(k.name) || "?")[0])}</span>`;
 
 // શિક્ષકના હોમ માટે: શુભેચ્છા + સોનેરી આઇકન
-export async function staffKit(name) { const set = await settings(); return { greet: greetHtml({ name, shift: set.fshift || {} }).html, gi, GRAD }; }
+export async function staffKit(name) { const set = await settings(); return { greet: greetHtml({ name, shift: set.fshift || {} }).html, gi, GRAD, ring, grow }; }
 // ઉપરનો શુભેચ્છા ભાગ (સમય / તહેવાર / જન્મદિવસ)
 function greetHtml({ name, kid, rel, shift, fi }) {
   const today = ymd(), d = new Date();
@@ -253,7 +260,11 @@ export async function famHome(v) {
   const kids = await myKids();
   if (!kids.length) { v.innerHTML = `${GRAD}<div class="empty">હજુ કોઈ બાળક જોડાયેલું નથી. શાખાનો સંપર્ક કરો.</div>`; return; }
   const k = pickKid(kids, null);
-  const [D, sched, fi, set, notes] = await Promise.all([kidData(k), loadSched(), famInfo(), settings(), VIEW ? [] : myNotices().catch(() => [])]);
+  const who = ROLE() === "student" ? "s" : "p", tmr = addDays(ymd(), 1);
+  const [D, sched, fi, set, notes, PL] = await Promise.all([kidData(k), loadSched(), famInfo(), settings(), VIEW ? [] : myNotices().catch(() => []),
+    import("./plan.js").then(async m => { const [a, b] = await Promise.all([m.publishedPlan(ymd(), who), m.publishedPlan(tmr, who)]); return { m, a, b }; }).catch(() => null)]);
+  const planHtml = (() => { if (!PL) return ""; const mine = p => (p?.slots || []).filter(x => x.b === k.batchId);
+    return (PL.a ? PL.m.planCard(PL.a, mine(PL.a), "આજનું સમયપત્રક") : "") + (PL.b ? PL.m.planCard(PL.b, mine(PL.b), "કાલનું સમયપત્રક") : ""); })();
   const seen = seenSet(), unseen = notes.filter(n => !seen.has(n.id) && n.by !== S.me.loginId);
   const name = famName(), ym = D.today.slice(0, 7), sid = encodeURIComponent(k.id);
   const bk = isBday(k.dob) ? k : kids.find(x => isBday(x.dob)) || k;
@@ -296,6 +307,7 @@ export async function famHome(v) {
     <nav class="ftiles">${tiles.map(([key, l, href, bd]) => `<a class="ft" href="${href}">${bd ? `<span class="fbd ${bd === "નવું" ? "n" : ""}">${bd}</span>` : ""}<i>${gi(key)}</i>${l}</a>`).join("")}</nav>
     <h2 class="fh2">આજે</h2>
     <${T.href ? "a" : "div"} class="fnews ${T.tone}" ${T.href ? `href="${T.href}"` : ""}><i>${T.ic}</i><span class="grow"><b>${esc(T.t)}</b>${T.s ? `<span>${esc(T.s)}</span>` : ""}</span>${T.href ? ic("chev", 18) : ""}</${T.href ? "a" : "div"}>
+    ${planHtml}
     ${week ? weekHtml(week, k) : ""}
     ${prof < 100 ? `<a class="fslim" href="#/me"><span class="pc" style="--p:${prof}%"><span>📸</span></span><span class="grow"><b>તમારો ફોટો અને માહિતી ઉમેરો</b><span>પ્રોફાઇલ ${prof}% પૂર્ણ • 1 મિનિટનું કામ</span></span>${ic("chev", 18)}</a>` : ""}`;
   grow(v); wirePushAsk(v);
