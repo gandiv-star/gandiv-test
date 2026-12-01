@@ -9,6 +9,7 @@ import { homeNoticeHtml, wirePushAsk } from "./notify.js";
 import { crmDue } from "./crm.js";
 import { helpNewCount } from "./help.js";
 import { summaryTodo } from "./reports.js";
+import { diaryStatAll } from "./diary.js";
 
 const rosterRef = () => doc(db, "rosters", `${S.branchId}_${S.year}`);
 const branchName = id => S.branches.find(b => b.id === id)?.name || "";
@@ -129,6 +130,44 @@ export async function dashboard(v) {
   const noticeHtml = await homeNoticeHtml().catch(() => "");
   if (S.me?.loginId !== ME || !v.isConnected || !onHome()) return;
   const d0 = new Date();
+  if (isAdmin()) {
+    const [K, DB] = await Promise.all([import("./family.js").then(m => m.staffKit(isMaster() ? "બાવળિયા સર" : String(S.profile?.name || "").split(" ")[0])).catch(() => null), diaryStatAll(batches, today).catch(() => ({}))]);
+    if (S.me?.loginId !== ME || !v.isConnected || !onHome()) return;
+    const gi = K?.gi || (k => ic("check", 28)), ring = K?.ring || (() => "");
+    const live = batches.filter(b => ids(b).length);
+    const taken = live.filter(b => cur[batches.indexOf(b)]?.days?.[dd]).length;
+    const feePct = P ? Math.round(PD * 100 / P) : null;
+    const tiles = [["plus", "નવો પ્રવેશ", "#/admit", ""], ["fee", "ફી લો", "#/pay", ""], ["phone", "પૂછપરછ", "#/crm", calls || ""], ["wa", "બાકી યાદી", "#/fees", over.length || ""],
+      ["grid", "સમયપત્રક", "#/plan", ""], ["mega", "નોટિસ મોકલો", "#/notice-new", ""], ["test", "ટેસ્ટ-પરિણામ", "#/tests", ""], ["rep", "રિપોર્ટ", "#/reports", ""]];
+    const bcard = b => { const i = batches.indexOf(b), day = cur[i]?.days?.[dd], n = ids(b).length, D = DB[b.id];
+      let p = null; if (day && !day.hol) { const c = { p: 0, l: 0, a: 0 }; ids(b).forEach(id => { const st = day.s?.[id] || "p"; if (c[st] != null) c[st]++; }); p = Math.round((c.p + c.l) * 100 / Math.max(1, n)); }
+      const at = day?.hol ? ["wt", "રજા"] : day ? ["ok", "હાજરી ✓"] : b.start && b.start > `${z2(d0.getHours())}:${z2(d0.getMinutes())}` ? ["wt", "હાજરી ⏳"] : ["no", "હાજરી બાકી"];
+      const di = !D ? ["wt", "ડાયરી —"] : D.d >= D.n ? ["ok", "ડાયરી ✓"] : day ? ["no", `ડાયરી ${D.d}/${D.n}`] : ["wt", `ડાયરી ${D.d}/${D.n}`];
+      return `<a class="bcd" href="#/take/${encodeURIComponent(b.id)}/${today}"><span class="bct"><span>${esc(b.start || "—")}</span>${ring(p, 100, "#E9B52E", "", p == null ? "—" : p + "%").replace('class="fring"', 'class="fring mini"')}</span>
+        <b>${esc(b.name)}</b><small>${esc(b.teacherName ? String(b.teacherName).split(" ")[0] : "શિક્ષક નક્કી નથી")} • ${n} વિદ્યાર્થી</small><span class="bcs"><i class="${at[0]}">${at[1]}</i><i class="${di[0]}">${di[1]}</i></span></a>`; };
+    v.innerHTML = `${K?.GRAD || ""}<div class="adm stack">
+      ${K?.greet || ""}
+      ${noticeHtml}
+      <div class="fhero ahero">
+        <div class="fh-kid"><span class="alogo"><img src="logo.png" alt=""></span><div class="grow"><b>${esc(branchName(S.branchId))} શાખા</b><span>${roster.length} વિદ્યાર્થી • ${batches.length} બેચ</span></div></div>
+        <div class="frings">${ring(pct, 100, "#FDE68A", "આજની હાજરી", pct == null ? "—" : pct + "%")}${ring(feePct, 100, "#86EFAC", "ફી વસૂલાત (વર્ષ)", feePct == null ? "—" : feePct + "%")}${ring(live.length ? taken : null, live.length || 1, "#BAE6FD", "હાજરી લેવાઈ", live.length ? `${taken}/${live.length}` : "—")}</div>
+        <a class="fstreak" href="#/fees" style="text-decoration:none"><b>₹</b>આજે ${money(tMoney)} આવક • ${Number(td.n) || 0} પહોંચ • બાકી ${lakh(Math.max(0, P - PD))}</a>
+        ${pending.length ? `<a class="awarn" href="#/att"><span>⚠️ ${pending.length === 1 ? esc(pending[0].name) + " ની" : pending.length + " બેચની"} હાજરી હજુ બાકી</span><b>જુઓ ›</b></a>` : ""}
+      </div>
+      ${live.length ? `<h2 class="fh2">વર્ગ પર નજર <small class="alive"><i></i>આજે</small></h2><div class="bcards">${live.map(bcard).join("")}</div>` : ""}
+      <div id="prepA"></div>
+      <h2 class="fh2">શું કરવું છે?</h2>
+      <nav class="ftiles">${tiles.map(([k, l, h, b]) => `<a class="ft" href="${h}">${b ? `<span class="fbd">${b}</span>` : ""}<i>${gi(k)}</i>${l}</a>`).join("")}</nav>
+      ${todo.length ? `<h2 class="fh2">આજે ધ્યાન આપો</h2><div class="card atodo" style="gap:0">${todo.map(([n, c, t, s, h]) => `<a class="todo" href="${h}"><span class="n" style="background:${c}">${n}</span><span class="grow"><b>${esc(t)}</b><span class="sub" style="display:block">${esc(s)}</span></span>${ic("chev", 18)}</a>`).join("")}</div>` : `<div class="card center"><b>આજે કંઈ બાકી નથી ✓</b></div>`}
+      ${bdays.length ? `<a class="bday" href="#/bday"><span style="font-size:30px">🎂</span><span class="grow"><b>આજે ${bdays.length} જન્મદિવસ</b><span class="sub" style="display:block">${bdays.slice(0, 3).map(r => `${esc(shortName(r.n))} (${esc(r.bn || "ધો. " + r.s)})`).join(" • ")}</span></span><span class="btn line" style="min-height:38px">શુભેચ્છા</span></a>` : ""}
+      <div class="card awk" style="gap:6px"><div class="row-between"><h2>📅 આ અઠવાડિયાની હાજરી</h2><span class="sub">સો–શ</span></div>
+        <div class="wk">${week.map(w => `<div><i style="height:${w.pct == null ? 3 : Math.max(6, w.pct * .8)}px;${w.pct == null ? "background:#E2E8F0" : w.pct < 75 ? "background:linear-gradient(180deg,#FDBA74,#F97316)" : ""}"></i><span class="sub">${w.pct == null ? "" : w.pct + "%"}</span><span class="sub">${w.lbl}</span></div>`).join("")}</div></div>
+      <a class="link-btn" href="#/old" style="text-align:center">${ic("dl", 18)} જૂનો ડેટા</a>
+    </div>`;
+    wirePushAsk(v); K?.grow?.(v);
+    import("./plan.js").then(m => { const h = $("#prepA", v); if (h) return m.prepCardA(h); }).catch(() => {});
+    return;
+  }
   v.innerHTML = `
     <div class="row-between"><div><h1 class="page-title" style="margin:0">નમસ્તે, ${esc(String(S.profile?.name || "").split(" ")[0])}</h1>
       <span class="sub">${["રવિવાર", "સોમવાર", "મંગળવાર", "બુધવાર", "ગુરુવાર", "શુક્રવાર", "શનિવાર"][d0.getDay()]}, ${d0.getDate()} ${["જાન્યુઆરી", "ફેબ્રુઆરી", "માર્ચ", "એપ્રિલ", "મે", "જૂન", "જુલાઈ", "ઑગસ્ટ", "સપ્ટેમ્બર", "ઑક્ટોબર", "નવેમ્બર", "ડિસેમ્બર"][d0.getMonth()]} • ${esc(branchName(S.branchId))}</span></div>
